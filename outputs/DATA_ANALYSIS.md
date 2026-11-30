@@ -1,7 +1,79 @@
-# PhishVN — Phân tích dữ liệu (chọn feature, PCA, phân cụm)
+# PhishVN — Mô tả và phân tích dữ liệu (thống kê, chọn feature, PCA, LDA, phân cụm)
 
 Mọi phân tích dùng **tập train** (36,909 URL) của PhishVN. Tập val chỉ dùng để chấm các thí nghiệm có giám sát (đường cong top-k, đường L1, AUC từng thành phần PCA). **Tập test không được dùng ở đây.**
 Trừ khi ghi khác, dữ liệu được tiền xử lý bằng: điền median → `log1p` → `StandardScaler`. Lý do dùng `log1p`: các feature đếm lệch rất mạnh (12/21 feature có hơn 50% giá trị bằng 0, vài URL có giá trị rất lớn); `log1p(x) = log(1 + x)` giữ 0 là 0 và kéo các giá trị cực lớn lại gần, để chúng không lấn át khoảng cách trong PCA và K-Means.
+
+---
+
+## A0. Mô tả dữ liệu
+
+### A0.1 Số mẫu và tỷ lệ nhãn theo từng tập
+| split | benign | phishing | total | pct_phishing |
+|---|---|---|---|---|
+| train | 11,004 | 25,905 | 36,909 | 70.2% |
+| val | 1,561 | 5,705 | 7,266 | 78.5% |
+| test | 3,845 | 5,096 | 8,941 | 57.0% |
+
+Dữ liệu lệch lớp: phishing chiếm 70.2% ở train, nên ngoài accuracy cần xem F1 và macro-F1.
+
+### A0.2 Thống kê 21 thuộc tính số, trước và sau chuẩn hóa (train)
+"Sau chuẩn hóa" = `log1p` rồi `StandardScaler`: mỗi feature có trung bình 0 và độ lệch chuẩn 1 (trừ feature hằng số); cột min/max sau chuẩn hóa cho thấy giá trị cực trị còn cách trung bình bao nhiêu độ lệch chuẩn.
+
+| feature | mean | std | min | median | max | pct_zero | scaled_mean | scaled_std | scaled_min | scaled_max |
+|---|---|---|---|---|---|---|---|---|---|---|
+| url_len | 16.087 | 6.788 | 4 | 15 | 184 | 0.0% | -0.00 | 1.00 | -3.41 | +7.14 |
+| dom_len | 13.096 | 4.129 | 4 | 12 | 41 | 0.0% | +0.00 | 1.00 | -3.69 | +4.17 |
+| is_ip | 0.000 | 0.000 | 0 | 0 | 0 | 100.0% | +0.00 | 0.00 | +0.00 | +0.00 |
+| tld_len | 3.448 | 1.267 | 0 | 3 | 12 | 0.0% | -0.00 | 1.00 | -5.69 | +4.33 |
+| subdom_cnt | 0.499 | 0.563 | 0 | 0 | 6 | 53.3% | -0.00 | 1.00 | -0.92 | +4.39 |
+| letter_cnt | 13.317 | 6.263 | 2 | 12 | 122 | 0.0% | -0.00 | 1.00 | -3.50 | +5.31 |
+| digit_cnt | 0.977 | 1.839 | 0 | 0 | 62 | 65.7% | +0.00 | 1.00 | -0.68 | +5.78 |
+| special_cnt | 1.793 | 0.923 | 1 | 2 | 20 | 0.0% | +0.00 | 1.00 | -0.99 | +7.07 |
+| eq_cnt | 0.001 | 0.047 | 0 | 0 | 4 | 99.9% | +0.00 | 1.00 | -0.03 | +64.79 |
+| qm_cnt | 0.001 | 0.030 | 0 | 0 | 2 | 99.9% | -0.00 | 1.00 | -0.03 | +53.40 |
+| amp_cnt | 0.000 | 0.023 | 0 | 0 | 2 | 100.0% | +0.00 | 1.00 | -0.01 | +85.91 |
+| dot_cnt | 1.655 | 0.755 | 1 | 2 | 8 | 0.0% | +0.00 | 1.00 | -0.93 | +4.76 |
+| dash_cnt | 0.126 | 0.400 | 0 | 0 | 9 | 89.1% | -0.00 | 1.00 | -0.34 | +9.25 |
+| under_cnt | 0.000 | 0.030 | 0 | 0 | 3 | 100.0% | -0.00 | 1.00 | -0.02 | +82.74 |
+| letter_ratio | 0.813 | 0.130 | 0.181818 | 0.863636 | 0.975 | 0.0% | -0.00 | 1.00 | -5.59 | +1.16 |
+| digit_ratio | 0.074 | 0.124 | 0 | 0 | 0.727273 | 65.7% | -0.00 | 1.00 | -0.61 | +4.54 |
+| spec_ratio | 0.113 | 0.037 | 0.025 | 0.111111 | 0.333333 | 0.0% | +0.00 | 1.00 | -2.46 | +5.42 |
+| slash_cnt | 0.010 | 0.140 | 0 | 0 | 5 | 99.3% | +0.00 | 1.00 | -0.08 | +24.38 |
+| entropy | 3.279 | 0.340 | 1.45915 | 3.30827 | 5.10753 | 0.0% | -0.00 | 1.00 | -6.80 | +4.44 |
+| path_len | 0.064 | 1.599 | 0 | 0 | 122 | 99.7% | +0.00 | 1.00 | -0.05 | +30.30 |
+| query_len | 0.026 | 1.425 | 0 | 0 | 116 | 99.9% | +0.00 | 1.00 | -0.03 | +56.33 |
+
+### A0.3 Thuộc tính dạng category: đuôi domain (TLD)
+Cột `tld` có 439 giá trị khác nhau trên train. Giữ 20 giá trị phổ biến nhất, gộp phần còn lại thành `other`; khi đưa vào model, cột này được **one-hot**: mỗi giá trị thành một cột 0/1.
+
+| tld | benign | phishing | n | pct_phishing |
+|---|---|---|---|---|
+| com | 2,064 | 13,054 | 15,118 | 86.3% |
+| gov.vn | 3,952 | 0 | 3,952 | 0.0% |
+| xyz | 28 | 2,156 | 2,184 | 98.7% |
+| vn | 1,617 | 546 | 2,163 | 25.2% |
+| net | 307 | 1,255 | 1,562 | 80.3% |
+| vip | 8 | 1,127 | 1,135 | 99.3% |
+| top | 14 | 642 | 656 | 97.9% |
+| live | 8 | 610 | 618 | 98.7% |
+| com.vn | 481 | 137 | 618 | 22.2% |
+| club | 3 | 543 | 546 | 99.5% |
+| edu.vn | 487 | 8 | 495 | 1.6% |
+| org | 165 | 262 | 427 | 61.4% |
+| online | 15 | 409 | 424 | 96.5% |
+| cc | 25 | 379 | 404 | 93.8% |
+| me | 21 | 378 | 399 | 94.7% |
+| cn | 29 | 323 | 352 | 91.8% |
+| info | 17 | 328 | 345 | 95.1% |
+| co | 34 | 224 | 258 | 86.8% |
+| io | 70 | 165 | 235 | 70.2% |
+| pro | 8 | 196 | 204 | 96.1% |
+| other | 1,651 | 3,163 | 4,814 | 65.7% |
+
+- Đuôi gần như chỉ có benign (< 5% phishing): `gov.vn`, `edu.vn`. Đuôi gần như chỉ có phishing (> 95%): `xyz`, `vip`, `top`, `live`, `club`, `online`, `info`, `pro`.
+- Lưu ý: `gov.vn` toàn benign vì danh sách benign tinnhiem chủ yếu là website cơ quan nhà nước. Đây vừa là tín hiệu thật (kẻ lừa đảo khó đăng ký `gov.vn`), vừa là đặc điểm của cách thu thập dữ liệu.
+
+Hình: `figures/tld_by_label.png`. Dữ liệu: `class_balance.csv`, `data_description.csv`, `tld_by_label.csv`.
 
 ---
 
@@ -82,11 +154,37 @@ Không chuẩn hóa thì PC1 chiếm 81.6% phương sai và bị chi phối bở
 
 PC phân biệt phishing tốt nhất khi đứng một mình là **PC3** (AUC 0.704), dù nó chỉ chiếm 15.1% phương sai. PCA chọn hướng theo **phương sai**, không theo **nhãn**; hướng biến thiên nhiều nhất không nhất thiết là hướng tách phishing khỏi benign. Điều này giải thích vì sao giảm chiều bằng PCA làm accuracy giảm (RQ3 trong `QUICK_RESULTS.md`).
 
-Hình: `figures/pca_loadings.png`, `figures/pca_2d_label_source.png` (chiếu lên PC1–PC2, tô màu theo nhãn và theo nguồn). Dữ liệu: `pca_scaling_comparison.csv`, `pca_loadings.csv`, `pca_component_auc.csv`.
+### A2.4 Lượng thông tin được giữ lại (explained variance)
+| Số PC giữ lại | 2 | 5 | 7 (= 1/3 số chiều, ≥ 90%) | 9 (≥ 95%) |
+|---|---|---|---|---|
+| Phương sai giải thích tích lũy | 48.2% | 80.3% | 90.3% | 95.5% |
+
+### A2.5 Trực quan hóa từng cặp thành phần chính (PC1..PC5)
+Hình `figures/pca_pairs.png` vẽ 10 cặp (PC1–PC2, PC1–PC3, …, PC4–PC5), tô màu theo nhãn, kèm % phương sai của mỗi PC trên trục. So sánh với bảng A2.3: cặp nào chứa PC có AUC cao thì hai màu tách nhau rõ hơn.
+
+Hình: `figures/pca_explained_variance.png`, `figures/pca_pairs.png`, `figures/pca_loadings.png`, `figures/pca_2d_label_source.png`. Dữ liệu: `pca_scaling_comparison.csv`, `pca_loadings.csv`, `pca_component_auc.csv`.
 
 ---
 
-## A3. Phân cụm (K-Means, GMM)
+## A3. LDA (Linear Discriminant Analysis) và so sánh với PCA
+
+**Làm gì:** LDA tìm hướng chiếu sao cho **hai lớp cách xa nhau nhất** so với độ trải rộng bên trong mỗi lớp. Khác PCA, LDA **dùng nhãn**. Với C lớp, LDA cho tối đa C − 1 thành phần, nên ở bài toán 2 lớp chỉ có **1 thành phần**.
+**Tại sao:** đề bài yêu cầu ít nhất 2 phương pháp giảm chiều; LDA (có giám sát) so sánh trực tiếp được với PCA (không giám sát).
+
+| Phương pháp | Có dùng nhãn? | Số chiều | Val AUC của 1 thành phần tốt nhất |
+|---|---|---|---|
+| PCA | Không | 21 → tùy chọn (giữ 90% phương sai cần 7) | 0.704 (PC3) |
+| LDA | Có | 21 → 1 | **0.885** |
+
+- Chỉ với **1 chiều**, LDA đạt val AUC 0.885, cao hơn mọi thành phần PCA đứng riêng, vì LDA được tối ưu đúng cho việc tách nhãn. Dùng LDA làm bộ phân loại trực tiếp cho val macro-F1 0.712.
+- Feature có trọng số lớn nhất trên trục LDA: `subdom_cnt` (+3.22), `dot_cnt` (-2.89), `digit_ratio` (+2.38), `letter_ratio` (+1.48), `special_cnt` (-1.39). Đứng đầu là `subdom_cnt`, feature chứa tiền tố `www.`: hướng tách nhãn tốt nhất mà LDA tìm được cũng dựa chủ yếu vào dấu vết thu thập này (giống kết luận ở A1).
+- Hình `figures/lda_projection.png`: bên trái là phân phối trục LDA theo nhãn, bên phải theo họ nguồn.
+
+Dữ liệu: `lda_coefficients.csv`.
+
+---
+
+## A4. Phân cụm (K-Means, GMM)
 
 **Làm gì:** gom URL thành k nhóm mà **không dùng nhãn**, với k = 2..10, bằng hai thuật toán:
 - **K-Means:** mỗi cụm có một tâm; mỗi URL thuộc về tâm gần nhất. Lặp lại cho tới khi tâm không đổi.
@@ -100,7 +198,7 @@ Cách chọn k (không cần nhãn):
 
 Cách đối chiếu với nhãn (chỉ để đánh giá, không dùng khi phân cụm): **ARI** (Adjusted Rand Index, 0 = như ngẫu nhiên, 1 = khớp hoàn toàn) và **NMI** (Normalized Mutual Information, 0..1). Đối chiếu với **cả nhãn lẫn họ nguồn** dữ liệu.
 
-### A3.1 Chọn k
+### A4.1 Chọn k
 | k | inertia | silhouette | davies_bouldin | calinski_harabasz | ari_label | ari_source | nmi_label | nmi_source |
 |---|---|---|---|---|---|---|---|---|
 | 2 | 609,061 | 0.255 | 1.612 | 7,824 | 0.022 | 0.060 | 0.010 | 0.095 |
@@ -130,7 +228,7 @@ GMM (ma trận hiệp phương sai đầy đủ):
 - Silhouette cao nhất ở **k=10** (0.325); GMM có BIC thấp nhất ở **k=10**.
 - **Cụm khớp với nguồn nhiều hơn khớp với nhãn ở 9/9 giá trị k** (ARI vs nguồn so với ARI vs nhãn, K-Means). Cấu trúc tự nhiên của dữ liệu chủ yếu phản ánh **URL đến từ danh sách nào**. Đây là cùng hiện tượng phụ thuộc nguồn đo được ở `EXPERIMENTS.md`.
 
-### A3.2 Hồ sơ từng cụm (K-Means, k=6)
+### A4.2 Hồ sơ từng cụm (K-Means, k=6)
 k được chọn là k có silhouette cao nhất trong khoảng 4..8, đủ chi tiết để diễn giải. Cột "Mô tả tự động" được sinh từ trung vị và tỷ lệ của cụm so với toàn bộ train.
 
 | Cụm | Số URL (tỷ lệ) | % phishing | Nguồn chính (tỷ lệ) | `www.` | .vn | Mô tả tự động |
@@ -146,9 +244,13 @@ k được chọn là k có silhouette cao nhất trong khoảng 4..8, đủ chi
 - Trong 3 cụm chiếm ≥ 1% dữ liệu: **1 cụm gần như thuần một nhãn** (>95% hoặc <5% phishing), **1 cụm có hơn 80% URL từ cùng một họ nguồn**. Ngoài ra có 3 cụm tí hon (134 URL, chủ yếu từ openphish): K-Means tách riêng các URL ngoại lai này; xem cột mô tả trong bảng.
 - Trung vị chi tiết từng feature theo cụm: `cluster_profiles.csv`.
 
-Hình: `figures/clustering_selection.png`, `figures/cluster_profiles.png`. Dữ liệu: `clustering_selection.csv`, `cluster_profiles.csv`.
+### A4.3 Trực quan hóa cụm
+Hình `figures/cluster_scatter.png` vẽ train lên mặt phẳng PC1–PC2: **màu = cụm** (K-Means bên trái, GMM bên phải, cùng k=6), **hình dạng điểm = nhãn** (tròn = benign, chữ x = phishing). Trong cùng một màu có cả hai hình dạng: cụm không trùng với nhãn, đúng như ARI thấp ở A4.1.
+
+Hình: `figures/clustering_selection.png`, `figures/cluster_profiles.png`, `figures/cluster_scatter.png`. Dữ liệu: `clustering_selection.csv`, `cluster_profiles.csv`.
 
 ---
 
-## Liên hệ với thí nghiệm tiền xử lý
-Ảnh hưởng thật của từng kỹ thuật (cắt ngoại lai, rời rạc hóa, feature đa thức, lọc tương quan, SelectKBest, L1, PCA, under/oversampling, cụm K-Means làm feature) lên Logistic Regression, đo trên val/test/Hassan kèm kiểm định thống kê, nằm ở `EXPERIMENTS.md` mục 1d.
+## Liên hệ với các phần khác
+- Ảnh hưởng của PCA, undersampling và cụm K-Means làm feature lên Logistic Regression (val/test/Hassan, kèm kiểm định): `EXPERIMENTS.md` mục 1d.
+- Logistic Regression và Gaussian Naive Bayes trên dữ liệu gốc, PCA và LDA: `MODELS.md`.

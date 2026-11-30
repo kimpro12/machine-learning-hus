@@ -1,10 +1,14 @@
 """Data analysis of the 21 PhishVN URL features (fit on the train split only).
 
+A0  Data description: class balance per split, per-feature statistics before/after
+    scaling, the categorical TLD attribute by label.
 A1  Feature ranking + selection: mutual information ranking, top-k curve,
     L1 (Lasso) regularisation path.
-A2  PCA: effect of scaling, loadings, per-component AUC, 2-D projection.
-A3  Clustering: K-Means (elbow/silhouette/DB/CH), GMM (BIC), cluster profiles,
-    agreement with label vs with source (ARI/NMI).
+A2  PCA: effect of scaling, loadings, explained variance, pairwise PC1..PC5 plots,
+    per-component AUC.
+A3  LDA (Linear Discriminant Analysis) and comparison with PCA.
+A4  Clustering: K-Means (elbow/silhouette/DB/CH), GMM (BIC), cluster profiles,
+    agreement with label vs with source (ARI/NMI), cluster scatter plots.
 
 Everything unsupervised is fitted on train; validation is used only to score the
 supervised read-outs (top-k curve, L1 path, per-PC AUC). The test split is
@@ -19,6 +23,7 @@ import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.feature_selection import mutual_info_classif
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -63,6 +68,36 @@ def _val_scores(y, score) -> tuple[float, float]:
     """(macro-F1 at 0.5, ROC-AUC) on validation."""
     return (float(f1_score(y, (score >= 0.5).astype(int), average='macro', zero_division=0)),
             float(roc_auc_score(y, score)))
+
+
+# ---------------------------------------------------------------- A0 data description
+TOP_TLD = 20  # the categorical TLD attribute keeps its 20 most frequent train values + 'other'
+
+
+def describe_data(vv: pd.DataFrame) -> dict:
+    """Class balance per split, numeric statistics before/after scaling (train), TLD by label (train)."""
+    tr = vv[vv['split'] == 'train']
+    bal = (vv.groupby(['split', 'label']).size().unstack(fill_value=0)
+           .reindex(['train', 'val', 'test']).rename(columns=LABEL))
+    bal['total'] = bal.sum(1)
+    bal['pct_phishing'] = bal['phishing'] / bal['total']
+    Z = prep_pipeline().fit_transform(tr[FEATS])
+    raw = tr[FEATS].astype(float)
+    num = pd.DataFrame({'feature': FEATS, 'mean': raw.mean().to_numpy(), 'std': raw.std().to_numpy(),
+                        'min': raw.min().to_numpy(), 'median': raw.median().to_numpy(), 'max': raw.max().to_numpy(),
+                        'pct_zero': (raw == 0).mean().to_numpy(),
+                        'scaled_mean': Z.mean(0), 'scaled_std': Z.std(0), 'scaled_min': Z.min(0), 'scaled_max': Z.max(0)})
+    tld = tr['tld'].fillna('').astype(str).str.lower().replace('', '(không có)')
+    ct = pd.crosstab(tld, tr['label']).rename(columns=LABEL)
+    ct['n'] = ct.sum(1)
+    ct['pct_phishing'] = ct['phishing'] / ct['n']
+    ct = ct.sort_values('n', ascending=False)
+    top = ct.head(TOP_TLD).copy()
+    rest = ct.iloc[TOP_TLD:]
+    top.loc['other'] = [rest['benign'].sum(), rest['phishing'].sum(), rest['n'].sum(), rest['phishing'].sum() / rest['n'].sum()]
+    top = top.reset_index().rename(columns={'tld': 'tld'})
+    top.columns = ['tld', 'benign', 'phishing', 'n', 'pct_phishing']
+    return {'balance': bal.reset_index(), 'numeric': num, 'tld': top, 'n_tld': int(ct.shape[0])}
 
 
 # ---------------------------------------------------------------- A1 ranking + selection
@@ -125,10 +160,27 @@ def pca_analysis(tr: pd.DataFrame, va: pd.DataFrame) -> dict:
         pc_auc.append({'component': f'PC{i + 1}', 'var_ratio': p.explained_variance_ratio_[i],
                        'single_pc_val_auc': max(auc, 1 - auc)})
     return {'scaling': pd.DataFrame(comp), 'loadings': loadings, 'pc_auc': pd.DataFrame(pc_auc),
-            'proj': Ptr[:, :2]}
+            'proj': Ptr[:, :2], 'proj5': Ptr[:, :5], 'evr': p.explained_variance_ratio_}
 
 
-# ---------------------------------------------------------------- A3 clustering
+# ---------------------------------------------------------------- A3 LDA
+def lda_analysis(tr: pd.DataFrame, va: pd.DataFrame) -> dict:
+    """LDA: the single direction (2 classes -> 1 axis) that best separates the labels."""
+    ytr, yva = tr['label'].to_numpy(), va['label'].to_numpy()
+    pp = prep_pipeline().fit(tr[FEATS])
+    Ztr, Zva = pp.transform(tr[FEATS]), pp.transform(va[FEATS])
+    lda = LinearDiscriminantAnalysis().fit(Ztr, ytr)
+    s_tr, s_va = lda.transform(Ztr)[:, 0], lda.transform(Zva)[:, 0]
+    auc = roc_auc_score(yva, s_va)
+    coef = pd.DataFrame({'feature': FEATS, 'lda_coef': lda.scalings_[:, 0]})
+    coef = coef.reindex(coef['lda_coef'].abs().sort_values(ascending=False).index).reset_index(drop=True)
+    pred = lda.predict(Zva)
+    return {'axis_tr': s_tr, 'val_auc': max(auc, 1 - auc), 'coef': coef,
+            'val_macro_f1': float(f1_score(yva, pred, average='macro')),
+            'n_components': int(lda.transform(Ztr[:5]).shape[1])}
+
+
+# ---------------------------------------------------------------- A4 clustering
 def _profile_text(row: pd.Series, overall: pd.Series) -> str:
     """Plain-language label for a cluster from its medians/rates vs the whole train set."""
     bits = []
@@ -194,7 +246,10 @@ def clustering(tr: pd.DataFrame) -> dict:
         prof.append(r)
     prof = pd.DataFrame(prof).sort_values('n', ascending=False).reset_index(drop=True)
 
-    return {'selection': sel, 'profile_k': kp, 'profiles': prof}
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        gl_kp = GaussianMixture(n_components=kp, covariance_type='full', random_state=SEED, reg_covar=1e-4).fit(Z).predict(Z)
+    return {'selection': sel, 'profile_k': kp, 'profiles': prof, 'km_labels': lab, 'gmm_labels': gl_kp}
 
 
 # ---------------------------------------------------------------- figures
@@ -225,7 +280,18 @@ def _scatter_pair(P: np.ndarray, y: np.ndarray, fam: np.ndarray, title: str, pat
     plt.close(fig)
 
 
-def plot_all(tr, rank, curve, l1, pca, clu, fig_dir: Path) -> None:
+def _zoom(ax, x: np.ndarray, y: np.ndarray, q: float = 0.5) -> None:
+    """Limit axes to the q..100-q percentile box so a handful of extreme URLs don't squash the plot."""
+    (x0, x1), (y0, y1) = np.percentile(x, [q, 100 - q]), np.percentile(y, [q, 100 - q])
+    dx, dy = 0.05 * (x1 - x0 or 1), 0.05 * (y1 - y0 or 1)
+    ax.set_xlim(x0 - dx, x1 + dx)
+    ax.set_ylim(y0 - dy, y1 + dy)
+    out = int(((x < x0 - dx) | (x > x1 + dx) | (y < y0 - dy) | (y > y1 + dy)).sum())
+    if out:
+        ax.text(0.99, 0.01, f'{out} outliers outside view', transform=ax.transAxes, ha='right', va='bottom', fontsize=6, color='grey')
+
+
+def plot_all(tr, desc, rank, curve, l1, pca, lda, clu, fig_dir: Path) -> None:
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -280,7 +346,80 @@ def plot_all(tr, rank, curve, l1, pca, clu, fig_dir: Path) -> None:
     _scatter_pair(pca['proj'][pi], y[pi], tr['source'].map(SOURCE_FAMILY).to_numpy()[pi],
                   'PCA projection of train URLs (8,000 sampled)', fig_dir / 'pca_2d_label_source.png', 'PC1', 'PC2')
 
-    # A3 k selection
+    # A0 TLD (categorical attribute) by label
+    td = desc['tld']
+    fig, ax = plt.subplots(figsize=(12, 4.5))
+    xx = np.arange(len(td))
+    ax.bar(xx, td['benign'], color=LAB_COLOR[0], label='benign')
+    ax.bar(xx, td['phishing'], bottom=td['benign'], color=LAB_COLOR[1], label='phishing')
+    ax.set_xticks(xx)
+    ax.set_xticklabels(td['tld'], rotation=45, ha='right', fontsize=8)
+    ax.set_ylabel('train URLs')
+    ax.set_title(f'Categorical attribute: domain suffix (TLD), top {TOP_TLD} + other, by label (train)')
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(fig_dir / 'tld_by_label.png', dpi=150)
+    plt.close(fig)
+
+    # A2 explained variance (per PC + cumulative)
+    evr = pca['evr']
+    cum = np.cumsum(evr)
+    fig, ax = plt.subplots(figsize=(9, 4.5))
+    xx = np.arange(1, len(evr) + 1)
+    ax.bar(xx, evr, color='#4c72b0', label='explained variance ratio of each PC')
+    ax.plot(xx, cum, marker='o', color='#dd8452', label='cumulative')
+    for t in (0.90, 0.95):
+        ax.axhline(t, color='grey', linestyle=':', linewidth=1)
+        ax.text(len(evr) + 0.3, t, f'{t:.0%}', va='center', fontsize=8)
+    ax.set_xticks(xx)
+    ax.set_xlabel('principal component')
+    ax.set_ylim(0, 1.05)
+    ax.set_title('PCA explained variance (log1p + StandardScaler, train)')
+    ax.legend(loc='center right')
+    fig.tight_layout()
+    fig.savefig(fig_dir / 'pca_explained_variance.png', dpi=150)
+    plt.close(fig)
+
+    # A2 pairwise PC1..PC5 scatter (10 pairs), colour = label
+    P5 = pca['proj5'][pi]
+    pairs = [(i, j) for i in range(5) for j in range(i + 1, 5)]
+    fig, axes = plt.subplots(2, 5, figsize=(20, 8))
+    for ax, (i, j) in zip(axes.ravel(), pairs):
+        for lab in (0, 1):
+            m = y[pi] == lab
+            ax.scatter(P5[m, i], P5[m, j], s=2, alpha=0.3, c=LAB_COLOR[lab], label=LABEL[lab])
+        _zoom(ax, P5[:, i], P5[:, j])
+        ax.set_xlabel(f'PC{i + 1} ({evr[i]:.1%})', fontsize=8)
+        ax.set_ylabel(f'PC{j + 1} ({evr[j]:.1%})', fontsize=8)
+        ax.tick_params(labelsize=6)
+    axes[0, 0].legend(markerscale=5, fontsize=7)
+    fig.suptitle('Pairs of principal components PC1..PC5 (8,000 sampled train URLs; % = explained variance; '
+                 'axes zoomed to the 0.5-99.5 percentile range)')
+    fig.tight_layout()
+    fig.savefig(fig_dir / 'pca_pairs.png', dpi=130)
+    plt.close(fig)
+
+    # A3 LDA axis by label and by source family
+    s_tr = lda['axis_tr']
+    fam_all = tr['source'].map(SOURCE_FAMILY).to_numpy()
+    bins = np.linspace(np.percentile(s_tr, 0.5), np.percentile(s_tr, 99.5), 60)
+    fig, axes = plt.subplots(1, 2, figsize=(14, 4.5))
+    for lab in (0, 1):
+        axes[0].hist(s_tr[y == lab], bins=bins, alpha=0.55, density=True, color=LAB_COLOR[lab], label=LABEL[lab])
+    axes[0].set_title(f'LDA axis by label (val AUC {lda["val_auc"]:.3f})')
+    for f in FAM_ORDER:
+        m = fam_all == f
+        axes[1].hist(s_tr[m], bins=bins, density=True, histtype='step', linewidth=1.5, color=FAM_COLOR[f], label=f)
+    axes[1].set_title('LDA axis by source family')
+    for ax in axes:
+        ax.set_xlabel('LDA component 1 (the only one for 2 classes)')
+        ax.set_ylabel('density')
+        ax.legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(fig_dir / 'lda_projection.png', dpi=150)
+    plt.close(fig)
+
+    # A4 k selection
     sel = clu['selection']
     km, gm = sel[sel['method'] == 'kmeans'], sel[sel['method'] == 'gmm_full']
     fig, axes = plt.subplots(1, 4, figsize=(20, 4.5))
@@ -303,7 +442,7 @@ def plot_all(tr, rank, curve, l1, pca, clu, fig_dir: Path) -> None:
     fig.savefig(fig_dir / 'clustering_selection.png', dpi=150)
     plt.close(fig)
 
-    # A3 cluster profile heatmap (z-scored medians)
+    # A4 cluster profile heatmap (z-scored medians)
     pr = clu['profiles']
     cols = ['pct_phishing', 'www_rate', 'vn_rate'] + [c for c in pr.columns if c.startswith('median_')]
     M = pr[cols].to_numpy(dtype=float)
@@ -324,6 +463,31 @@ def plot_all(tr, rank, curve, l1, pca, clu, fig_dir: Path) -> None:
     fig.savefig(fig_dir / 'cluster_profiles.png', dpi=150)
     plt.close(fig)
 
+    # A4 clusters on PC1-PC2: colour = cluster, marker = label
+    P = pca['proj'][pi]
+    cmap = plt.get_cmap('tab10')
+    fig, axes = plt.subplots(1, 2, figsize=(15, 6))
+    for ax, key, nm in ((axes[0], 'km_labels', 'K-Means'), (axes[1], 'gmm_labels', 'GMM')):
+        lab_c = clu[key][pi]
+        for c in np.unique(lab_c):
+            for lab, mk in ((0, 'o'), (1, 'x')):
+                m = (lab_c == c) & (y[pi] == lab)
+                ax.scatter(P[m, 0], P[m, 1], s=8 if mk == 'o' else 10, marker=mk, alpha=0.45,
+                           c=[cmap(int(c) % 10)], linewidths=0.6)
+        _zoom(ax, P[:, 0], P[:, 1])
+        ax.set_title(f'{nm}, k={clu["profile_k"]}: colour = cluster, marker = label')
+        ax.set_xlabel('PC1')
+        handles = [plt.Line2D([], [], marker='s', linestyle='', color=cmap(int(c) % 10), label=f'cluster {int(c)}')
+                   for c in np.unique(lab_c)]
+        handles += [plt.Line2D([], [], marker='o', linestyle='', color='k', label='benign'),
+                    plt.Line2D([], [], marker='x', linestyle='', color='k', label='phishing')]
+        ax.legend(handles=handles, fontsize=7, loc='best')
+    axes[0].set_ylabel('PC2')
+    fig.suptitle('Clusters drawn on the PCA plane (8,000 sampled train URLs; axes zoomed to the 0.5-99.5 percentile range)')
+    fig.tight_layout()
+    fig.savefig(fig_dir / 'cluster_scatter.png', dpi=150)
+    plt.close(fig)
+
 
 
 # ---------------------------------------------------------------- report
@@ -340,7 +504,7 @@ def _table(df: pd.DataFrame, cols: list[str], fmt: dict | None = None) -> str:
     return '\n'.join(out)
 
 
-def write_report(tr, va, rank, curve, l1, pca, clu, path: Path) -> None:
+def write_report(tr, va, desc, rank, curve, l1, pca, lda, clu, path: Path) -> None:
     pct = lambda x: f'{x:.1%}'  # noqa: E731
     n_tr = len(tr)
     zero_share = int(((tr[FEATS] == 0).mean() > 0.5).sum())
@@ -365,6 +529,24 @@ def write_report(tr, va, rank, curve, l1, pca, clu, path: Path) -> None:
         top = L[pc].abs().sort_values(ascending=False).index[:4]
         pc_desc.append(f"- **{pc}**: " + ', '.join(f"`{f}` ({L.loc[f, pc]:+.2f})" for f in top))
 
+    bal = desc['balance']
+    num = desc['numeric']
+    td = desc['tld']
+    td_pure0 = td[(td['pct_phishing'] < 0.05) & (td['tld'] != 'other')]
+    td_pure1 = td[(td['pct_phishing'] > 0.95) & (td['tld'] != 'other')]
+    evr = pca['evr']
+    cum = np.cumsum(evr)
+    n90, n95 = int(np.searchsorted(cum, 0.90) + 1), int(np.searchsorted(cum, 0.95) + 1)
+    n_third = len(FEATS) // 3
+    keep_n = sorted({2, 5, n_third, n90, n95})
+    tag = {n_third: ' (= 1/3 số chiều)', n90: ' (≥ 90%)', n95: ' (≥ 95%)'}
+    if n_third == n90:
+        tag[n90] = ' (= 1/3 số chiều, ≥ 90%)'
+    ev_head = '| Số PC giữ lại | ' + ' | '.join(f'{k}{tag.get(k, "")}' for k in keep_n) + ' |'
+    ev_sep = '|---|' + '---|' * len(keep_n)
+    ev_row = '| Phương sai giải thích tích lũy | ' + ' | '.join(pct(cum[k - 1]) for k in keep_n) + ' |'
+    lc = lda['coef']
+
     sel = clu['selection']
     km = sel[sel['method'] == 'kmeans'].set_index('k')
     gm = sel[sel['method'] == 'gmm_full'].set_index('k')
@@ -384,10 +566,36 @@ def write_report(tr, va, rank, curve, l1, pca, clu, path: Path) -> None:
     rate_cols = ['www_rate', 'vn_rate', 'pct_phishing']
     gap_col = max(rate_cols, key=lambda c: abs(top2[c].iloc[0] - top2[c].iloc[1]))
 
-    txt = f"""# PhishVN — Phân tích dữ liệu (chọn feature, PCA, phân cụm)
+    txt = f"""# PhishVN — Mô tả và phân tích dữ liệu (thống kê, chọn feature, PCA, LDA, phân cụm)
 
 Mọi phân tích dùng **tập train** ({n_tr:,} URL) của PhishVN. Tập val chỉ dùng để chấm các thí nghiệm có giám sát (đường cong top-k, đường L1, AUC từng thành phần PCA). **Tập test không được dùng ở đây.**
 Trừ khi ghi khác, dữ liệu được tiền xử lý bằng: điền median → `log1p` → `StandardScaler`. Lý do dùng `log1p`: các feature đếm lệch rất mạnh ({zero_share}/{len(FEATS)} feature có hơn 50% giá trị bằng 0, vài URL có giá trị rất lớn); `log1p(x) = log(1 + x)` giữ 0 là 0 và kéo các giá trị cực lớn lại gần, để chúng không lấn át khoảng cách trong PCA và K-Means.
+
+---
+
+## A0. Mô tả dữ liệu
+
+### A0.1 Số mẫu và tỷ lệ nhãn theo từng tập
+{_table(bal, ['split', 'benign', 'phishing', 'total', 'pct_phishing'], {'benign': lambda x: f'{int(x):,}', 'phishing': lambda x: f'{int(x):,}', 'total': lambda x: f'{int(x):,}', 'pct_phishing': pct})}
+
+Dữ liệu lệch lớp: phishing chiếm {pct(bal['pct_phishing'].iloc[0])} ở train, nên ngoài accuracy cần xem F1 và macro-F1.
+
+### A0.2 Thống kê 21 thuộc tính số, trước và sau chuẩn hóa (train)
+"Sau chuẩn hóa" = `log1p` rồi `StandardScaler`: mỗi feature có trung bình 0 và độ lệch chuẩn 1 (trừ feature hằng số); cột min/max sau chuẩn hóa cho thấy giá trị cực trị còn cách trung bình bao nhiêu độ lệch chuẩn.
+
+{_table(num, ['feature', 'mean', 'std', 'min', 'median', 'max', 'pct_zero', 'scaled_mean', 'scaled_std', 'scaled_min', 'scaled_max'],
+        {'pct_zero': pct, 'max': lambda x: f'{x:g}', 'min': lambda x: f'{x:g}', 'median': lambda x: f'{x:g}',
+         'scaled_mean': lambda x: f'{x:+.2f}', 'scaled_std': lambda x: f'{x:.2f}', 'scaled_min': lambda x: f'{x:+.2f}', 'scaled_max': lambda x: f'{x:+.2f}'})}
+
+### A0.3 Thuộc tính dạng category: đuôi domain (TLD)
+Cột `tld` có {desc['n_tld']} giá trị khác nhau trên train. Giữ {TOP_TLD} giá trị phổ biến nhất, gộp phần còn lại thành `other`; khi đưa vào model, cột này được **one-hot**: mỗi giá trị thành một cột 0/1.
+
+{_table(td, ['tld', 'benign', 'phishing', 'n', 'pct_phishing'], {'benign': lambda x: f'{int(x):,}', 'phishing': lambda x: f'{int(x):,}', 'n': lambda x: f'{int(x):,}', 'pct_phishing': pct})}
+
+- Đuôi gần như chỉ có benign (< 5% phishing): {', '.join(f"`{t}`" for t in td_pure0['tld']) or 'không có'}. Đuôi gần như chỉ có phishing (> 95%): {', '.join(f"`{t}`" for t in td_pure1['tld']) or 'không có'}.
+- Lưu ý: `gov.vn` toàn benign vì danh sách benign tinnhiem chủ yếu là website cơ quan nhà nước. Đây vừa là tín hiệu thật (kẻ lừa đảo khó đăng ký `gov.vn`), vừa là đặc điểm của cách thu thập dữ liệu.
+
+Hình: `figures/tld_by_label.png`. Dữ liệu: `class_balance.csv`, `data_description.csv`, `tld_by_label.csv`.
 
 ---
 
@@ -430,11 +638,37 @@ Không chuẩn hóa thì PC1 chiếm {pct(raw['pc1_var'])} phương sai và bị
 
 PC phân biệt phishing tốt nhất khi đứng một mình là **{best_pc['component']}** (AUC {_f(best_pc['single_pc_val_auc'])}), dù nó chỉ chiếm {pct(best_pc['var_ratio'])} phương sai. PCA chọn hướng theo **phương sai**, không theo **nhãn**; hướng biến thiên nhiều nhất không nhất thiết là hướng tách phishing khỏi benign. Điều này giải thích vì sao giảm chiều bằng PCA làm accuracy giảm (RQ3 trong `QUICK_RESULTS.md`).
 
-Hình: `figures/pca_loadings.png`, `figures/pca_2d_label_source.png` (chiếu lên PC1–PC2, tô màu theo nhãn và theo nguồn). Dữ liệu: `pca_scaling_comparison.csv`, `pca_loadings.csv`, `pca_component_auc.csv`.
+### A2.4 Lượng thông tin được giữ lại (explained variance)
+{ev_head}
+{ev_sep}
+{ev_row}
+
+### A2.5 Trực quan hóa từng cặp thành phần chính (PC1..PC5)
+Hình `figures/pca_pairs.png` vẽ 10 cặp (PC1–PC2, PC1–PC3, …, PC4–PC5), tô màu theo nhãn, kèm % phương sai của mỗi PC trên trục. So sánh với bảng A2.3: cặp nào chứa PC có AUC cao thì hai màu tách nhau rõ hơn.
+
+Hình: `figures/pca_explained_variance.png`, `figures/pca_pairs.png`, `figures/pca_loadings.png`, `figures/pca_2d_label_source.png`. Dữ liệu: `pca_scaling_comparison.csv`, `pca_loadings.csv`, `pca_component_auc.csv`.
 
 ---
 
-## A3. Phân cụm (K-Means, GMM)
+## A3. LDA (Linear Discriminant Analysis) và so sánh với PCA
+
+**Làm gì:** LDA tìm hướng chiếu sao cho **hai lớp cách xa nhau nhất** so với độ trải rộng bên trong mỗi lớp. Khác PCA, LDA **dùng nhãn**. Với C lớp, LDA cho tối đa C − 1 thành phần, nên ở bài toán 2 lớp chỉ có **{lda['n_components']} thành phần**.
+**Tại sao:** đề bài yêu cầu ít nhất 2 phương pháp giảm chiều; LDA (có giám sát) so sánh trực tiếp được với PCA (không giám sát).
+
+| Phương pháp | Có dùng nhãn? | Số chiều | Val AUC của 1 thành phần tốt nhất |
+|---|---|---|---|
+| PCA | Không | 21 → tùy chọn (giữ 90% phương sai cần {n90}) | {_f(best_pc['single_pc_val_auc'])} ({best_pc['component']}) |
+| LDA | Có | 21 → 1 | **{_f(lda['val_auc'])}** |
+
+- Chỉ với **1 chiều**, LDA đạt val AUC {_f(lda['val_auc'])}{', cao hơn mọi thành phần PCA đứng riêng, vì LDA được tối ưu đúng cho việc tách nhãn' if lda['val_auc'] > best_pc['single_pc_val_auc'] else ''}. Dùng LDA làm bộ phân loại trực tiếp cho val macro-F1 {_f(lda['val_macro_f1'])}.
+- Feature có trọng số lớn nhất trên trục LDA: {', '.join(f"`{r.feature}` ({r.lda_coef:+.2f})" for r in lc.head(5).itertuples())}.{' Đứng đầu là `subdom_cnt`, feature chứa tiền tố `www.`: hướng tách nhãn tốt nhất mà LDA tìm được cũng dựa chủ yếu vào dấu vết thu thập này (giống kết luận ở A1).' if lc['feature'].iloc[0] == 'subdom_cnt' else ''}
+- Hình `figures/lda_projection.png`: bên trái là phân phối trục LDA theo nhãn, bên phải theo họ nguồn.
+
+Dữ liệu: `lda_coefficients.csv`.
+
+---
+
+## A4. Phân cụm (K-Means, GMM)
 
 **Làm gì:** gom URL thành k nhóm mà **không dùng nhãn**, với k = 2..10, bằng hai thuật toán:
 - **K-Means:** mỗi cụm có một tâm; mỗi URL thuộc về tâm gần nhất. Lặp lại cho tới khi tâm không đổi.
@@ -448,7 +682,7 @@ Cách chọn k (không cần nhãn):
 
 Cách đối chiếu với nhãn (chỉ để đánh giá, không dùng khi phân cụm): **ARI** (Adjusted Rand Index, 0 = như ngẫu nhiên, 1 = khớp hoàn toàn) và **NMI** (Normalized Mutual Information, 0..1). Đối chiếu với **cả nhãn lẫn họ nguồn** dữ liệu.
 
-### A3.1 Chọn k
+### A4.1 Chọn k
 {_table(km.reset_index(), ['k', 'inertia', 'silhouette', 'davies_bouldin', 'calinski_harabasz', 'ari_label', 'ari_source', 'nmi_label', 'nmi_source'],
         {'inertia': lambda x: f'{x:,.0f}', 'calinski_harabasz': lambda x: f'{x:,.0f}'})}
 
@@ -459,7 +693,7 @@ GMM (ma trận hiệp phương sai đầy đủ):
 - Silhouette cao nhất ở **k={k_sil}** ({_f(km.loc[k_sil, 'silhouette'])}); GMM có BIC thấp nhất ở **k={k_bic}**.
 - **Cụm khớp với nguồn nhiều hơn khớp với nhãn ở {src_wins}/{len(km)} giá trị k** (ARI vs nguồn so với ARI vs nhãn, K-Means). Cấu trúc tự nhiên của dữ liệu chủ yếu phản ánh **URL đến từ danh sách nào**. Đây là cùng hiện tượng phụ thuộc nguồn đo được ở `EXPERIMENTS.md`.
 
-### A3.2 Hồ sơ từng cụm (K-Means, k={clu['profile_k']})
+### A4.2 Hồ sơ từng cụm (K-Means, k={clu['profile_k']})
 k được chọn là k có silhouette cao nhất trong khoảng {PROFILE_K.start}..{PROFILE_K.stop - 1}, đủ chi tiết để diễn giải. Cột "Mô tả tự động" được sinh từ trung vị và tỷ lệ của cụm so với toàn bộ train.
 
 {chr(10).join(prof_lines)}
@@ -468,12 +702,16 @@ k được chọn là k có silhouette cao nhất trong khoảng {PROFILE_K.star
 - Trong {len(big)} cụm chiếm ≥ 1% dữ liệu: **{len(pure)} cụm gần như thuần một nhãn** (>95% hoặc <5% phishing), **{len(pure_src)} cụm có hơn 80% URL từ cùng một họ nguồn**.{f' Ngoài ra có {len(tiny)} cụm tí hon ({int(tiny[chr(110)].sum())} URL, chủ yếu từ ' + tiny['top_source'].mode().iloc[0] + '): K-Means tách riêng các URL ngoại lai này; xem cột mô tả trong bảng.' if len(tiny) else ''}
 - Trung vị chi tiết từng feature theo cụm: `cluster_profiles.csv`.
 
-Hình: `figures/clustering_selection.png`, `figures/cluster_profiles.png`. Dữ liệu: `clustering_selection.csv`, `cluster_profiles.csv`.
+### A4.3 Trực quan hóa cụm
+Hình `figures/cluster_scatter.png` vẽ train lên mặt phẳng PC1–PC2: **màu = cụm** (K-Means bên trái, GMM bên phải, cùng k={clu['profile_k']}), **hình dạng điểm = nhãn** (tròn = benign, chữ x = phishing). Trong cùng một màu có cả hai hình dạng: cụm không trùng với nhãn, đúng như ARI thấp ở A4.1.
+
+Hình: `figures/clustering_selection.png`, `figures/cluster_profiles.png`, `figures/cluster_scatter.png`. Dữ liệu: `clustering_selection.csv`, `cluster_profiles.csv`.
 
 ---
 
-## Liên hệ với thí nghiệm tiền xử lý
-Ảnh hưởng thật của từng kỹ thuật (cắt ngoại lai, rời rạc hóa, feature đa thức, lọc tương quan, SelectKBest, L1, PCA, under/oversampling, cụm K-Means làm feature) lên Logistic Regression, đo trên val/test/Hassan kèm kiểm định thống kê, nằm ở `EXPERIMENTS.md` mục 1d.
+## Liên hệ với các phần khác
+- Ảnh hưởng của PCA, undersampling và cụm K-Means làm feature lên Logistic Regression (val/test/Hassan, kèm kiểm định): `EXPERIMENTS.md` mục 1d.
+- Logistic Regression và Gaussian Naive Bayes trên dữ liệu gốc, PCA và LDA: `MODELS.md`.
 """
     path.write_text(txt, encoding='utf-8')
 
@@ -482,6 +720,11 @@ Hình: `figures/clustering_selection.png`, `figures/cluster_profiles.png`. Dữ 
 def run_analysis(vv: pd.DataFrame, out_dir: Path, fig_dir: Path) -> None:
     tr = vv[vv['split'] == 'train'].reset_index(drop=True)
     va = vv[vv['split'] == 'val'].reset_index(drop=True)
+    print('  [analysis] A0 data description ...', flush=True)
+    desc = describe_data(vv)
+    desc['balance'].to_csv(out_dir / 'class_balance.csv', index=False)
+    desc['numeric'].to_csv(out_dir / 'data_description.csv', index=False)
+    desc['tld'].to_csv(out_dir / 'tld_by_label.csv', index=False)
     print('  [analysis] A1 feature ranking + selection ...', flush=True)
     rank, curve, l1 = feature_ranking(tr, va)
     rank.to_csv(out_dir / 'feature_ranking.csv', index=False)
@@ -492,9 +735,12 @@ def run_analysis(vv: pd.DataFrame, out_dir: Path, fig_dir: Path) -> None:
     pca['scaling'].to_csv(out_dir / 'pca_scaling_comparison.csv', index=False)
     pca['loadings'].to_csv(out_dir / 'pca_loadings.csv')
     pca['pc_auc'].to_csv(out_dir / 'pca_component_auc.csv', index=False)
-    print('  [analysis] A3 clustering (K-Means, GMM) ...', flush=True)
+    print('  [analysis] A3 LDA ...', flush=True)
+    lda = lda_analysis(tr, va)
+    lda['coef'].to_csv(out_dir / 'lda_coefficients.csv', index=False)
+    print('  [analysis] A4 clustering (K-Means, GMM) ...', flush=True)
     clu = clustering(tr)
     clu['selection'].to_csv(out_dir / 'clustering_selection.csv', index=False)
     clu['profiles'].to_csv(out_dir / 'cluster_profiles.csv', index=False)
-    plot_all(tr, rank, curve, l1, pca, clu, fig_dir)
-    write_report(tr, va, rank, curve, l1, pca, clu, out_dir / 'DATA_ANALYSIS.md')
+    plot_all(tr, desc, rank, curve, l1, pca, lda, clu, fig_dir)
+    write_report(tr, va, desc, rank, curve, l1, pca, lda, clu, out_dir / 'DATA_ANALYSIS.md')

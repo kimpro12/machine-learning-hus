@@ -48,3 +48,23 @@ def resample_indices(y, how: str, seed: int = 42) -> np.ndarray:
     else:
         raise ValueError(f'unknown resampling: {how}')
     return np.sort(np.concatenate([small, big]))
+
+
+class NearConstantDrop(BaseEstimator, TransformerMixin):
+    """Drop columns that are 0 in at least `max_zero_share` of the train rows.
+
+    Used before Gaussian Naive Bayes: a count that is almost always 0 (e.g. query_len)
+    gets a near-zero variance inside one class, and the resulting needle-shaped Gaussian
+    dominates the product of per-feature likelihoods.
+    """
+
+    def __init__(self, max_zero_share: float = 0.99):
+        self.max_zero_share = max_zero_share
+
+    def fit(self, X, y=None):
+        X = np.asarray(X, dtype=float)
+        self.keep_ = np.flatnonzero((X == 0).mean(0) < self.max_zero_share)
+        return self
+
+    def transform(self, X):
+        return np.asarray(X, dtype=float)[:, self.keep_]

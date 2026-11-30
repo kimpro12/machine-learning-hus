@@ -40,3 +40,24 @@ def test_profile_text_mentions_www_and_query():
                      'median_digit_cnt': 3, 'median_dash_cnt': 0, 'median_url_len': 30})
     t = _profile_text(row, overall)
     assert 'có `www.`' in t and 'tham số truy vấn' in t and 'URL dài' in t and 'nhiều chữ số' in t
+
+
+def test_near_constant_drop_learns_on_train():
+    from phishing_ml.transformers import NearConstantDrop
+    X = np.column_stack([np.r_[np.zeros(199), 5.0], np.arange(200.0)])
+    d = NearConstantDrop(0.99).fit(X)
+    assert d.keep_.tolist() == [1]
+    assert d.transform(np.ones((3, 2))).shape == (3, 1)
+
+
+def test_models_tld_onehot_handles_unseen_suffix():
+    from phishing_ml.models import make_model
+    n = 60
+    tr = pd.DataFrame({c: np.r_[np.zeros(n // 2), np.ones(n // 2)] for c in PHISHVN_FEATURES})
+    tr['tld'] = ['gov.vn'] * (n // 2) + ['xyz'] * (n // 2)
+    y = np.r_[np.zeros(n // 2), np.ones(n // 2)].astype(int)
+    for model in ('logreg', 'gnb'):
+        m = make_model(model, 'num+tld').fit(tr, y)
+        new = tr.iloc[:2].copy()
+        new['tld'] = ['never-seen', 'gov.vn']
+        assert m.predict_proba(new).shape == (2, 2)

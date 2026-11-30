@@ -693,17 +693,32 @@ def run_supplementary(vv: pd.DataFrame | None = None) -> int:
 
 
 def run_data_analysis(vv: pd.DataFrame | None = None) -> int:
-    """feature ranking/selection, PCA, clustering on train -> outputs/DATA_ANALYSIS.md."""
+    """data description, feature selection, PCA, LDA, clustering on train -> outputs/DATA_ANALYSIS.md."""
     from .analysis import run_analysis
     if vv is None:
         if _blocked():
             return 2
         vv = load_frames()
-    print('[phishvn] data analysis (feature selection, PCA, clustering)...', flush=True)
+    print('[phishvn] data analysis (description, feature selection, PCA, LDA, clustering)...', flush=True)
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
     run_analysis(vv, OUT, FIG)
     print(f'[phishvn] data analysis DONE in {time.time() - t0:.1f}s -> outputs/DATA_ANALYSIS.md', flush=True)
+    return 0
+
+
+def run_model_comparison(vv: pd.DataFrame | None = None) -> int:
+    """Logistic Regression vs Gaussian Naive Bayes on num / num+TLD / PCA / LDA -> outputs/MODELS.md."""
+    from .models import run_models
+    if vv is None:
+        if _blocked():
+            return 2
+        vv = load_frames()
+    print('[phishvn] model comparison (Logistic Regression vs Gaussian NB)...', flush=True)
+    t0 = time.time()
+    OUT.mkdir(parents=True, exist_ok=True)
+    run_models(vv, OUT, FIG)
+    print(f'[phishvn] model comparison DONE in {time.time() - t0:.1f}s -> outputs/MODELS.md', flush=True)
     return 0
 
 
@@ -749,6 +764,7 @@ def run_pipeline(mode: str = 'full') -> int:
     write_reports(audit, fin, ext)
     if mode == 'full':
         run_data_analysis(vv)
+        run_model_comparison(vv)
         run_supplementary(vv)
     print(f'[phishvn] DONE in {time.time() - t0:.1f}s -> outputs/', flush=True)
     return 0
