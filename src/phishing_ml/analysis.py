@@ -7,7 +7,10 @@ A1  Feature ranking + selection: mutual information ranking, top-k curve,
 A2  PCA: effect of scaling, loadings, explained variance, pairwise PC1..PC5 plots,
     per-component AUC.
 A3  LDA (Linear Discriminant Analysis) and comparison with PCA.
-A4  Clustering: K-Means (elbow/silhouette/DB/CH), GMM (BIC), cluster profiles,
+A4  Relation to the label: feature correlation matrix, per-feature correlation with
+    the label, feature distributions by label, statistics of PC1..PC5 and the LDA axis
+    and their correlation with the label.
+A5  Clustering: K-Means (elbow/silhouette/DB/CH), GMM (BIC), cluster profiles,
     agreement with label vs with source (ARI/NMI), cluster scatter plots.
 
 Everything unsupervised is fitted on train; validation is used only to score the
@@ -34,6 +37,7 @@ from sklearn.metrics import (
 from sklearn.mixture import GaussianMixture
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from scipy.stats import kurtosis, skew, spearmanr
 
 from .experiments import SOURCE_FAMILY, url_text
 from .features import PHISHVN_FEATURES as FEATS
@@ -175,12 +179,54 @@ def lda_analysis(tr: pd.DataFrame, va: pd.DataFrame) -> dict:
     coef = pd.DataFrame({'feature': FEATS, 'lda_coef': lda.scalings_[:, 0]})
     coef = coef.reindex(coef['lda_coef'].abs().sort_values(ascending=False).index).reset_index(drop=True)
     pred = lda.predict(Zva)
-    return {'axis_tr': s_tr, 'val_auc': max(auc, 1 - auc), 'coef': coef,
+    w = lda.scalings_[:, 0] / np.linalg.norm(lda.scalings_[:, 0])
+    var_share = float(np.var(Ztr @ w) / Ztr.var(0).sum())
+    return {'axis_tr': s_tr, 'val_auc': max(auc, 1 - auc), 'coef': coef, 'var_share': var_share,
             'val_macro_f1': float(f1_score(yva, pred, average='macro')),
             'n_components': int(lda.transform(Ztr[:5]).shape[1])}
 
 
-# ---------------------------------------------------------------- A4 clustering
+# ---------------------------------------------------------------- A4 relation to the label
+BOX_FEATS = ['url_len', 'dom_len', 'tld_len', 'subdom_cnt', 'digit_cnt', 'dot_cnt', 'letter_ratio', 'entropy']
+
+
+def relation_to_label(tr: pd.DataFrame, pca: dict, lda: dict) -> dict:
+    """Correlations of features / components with the label (train, log1p + StandardScaler)."""
+    y = tr['label'].to_numpy()
+    Z = prep_pipeline().fit_transform(tr[FEATS])
+    keep = Z.std(0) > 0
+    corr = pd.DataFrame(np.corrcoef(Z[:, keep].T), index=np.array(FEATS)[keep], columns=np.array(FEATS)[keep])
+    pairs = [(a, b, corr.loc[a, b]) for i, a in enumerate(corr.index) for b in corr.index[i + 1:]]
+    pairs = pd.DataFrame(pairs, columns=['feature_a', 'feature_b', 'r'])
+    pairs = pairs.reindex(pairs['r'].abs().sort_values(ascending=False).index).reset_index(drop=True)
+
+    def _r(v):
+        return float(np.corrcoef(v, y)[0, 1]) if np.std(v) > 0 else 0.0
+
+    def _rho(v):
+        return float(spearmanr(v, y)[0]) if np.std(v) > 0 else 0.0
+
+    raw = tr[FEATS].astype(float)
+    fl = pd.DataFrame({'feature': FEATS, 'r_label': [_r(Z[:, j]) for j in range(len(FEATS))],
+                       'rho_label': [_rho(Z[:, j]) for j in range(len(FEATS))],
+                       'median_benign': raw[y == 0].median().to_numpy(), 'median_phishing': raw[y == 1].median().to_numpy(),
+                       'mean_benign': raw[y == 0].mean().to_numpy(), 'mean_phishing': raw[y == 1].mean().to_numpy()})
+    fl = fl.reindex(fl['r_label'].abs().sort_values(ascending=False).index).reset_index(drop=True)
+
+    auc = dict(zip(pca['pc_auc']['component'], pca['pc_auc']['single_pc_val_auc']))
+    rows = []
+    comps = [(f'PC{i + 1}', pca['proj5'][:, i], float(pca['evr'][i]), auc.get(f'PC{i + 1}')) for i in range(5)]
+    comps.append(('LDA1', lda['axis_tr'], lda['var_share'], lda['val_auc']))
+    for name, v, var, a in comps:
+        rows.append({'component': name, 'var_share': var, 'mean': v.mean(), 'std': v.std(), 'min': v.min(), 'max': v.max(),
+                     'skew': float(skew(v)), 'kurtosis': float(kurtosis(v)),
+                     'mean_benign': v[y == 0].mean(), 'mean_phishing': v[y == 1].mean(),
+                     'r_label': _r(v), 'rho_label': _rho(v),
+                     'single_train_auc': max(roc_auc_score(y, v), 1 - roc_auc_score(y, v)), 'single_val_auc': a})
+    return {'corr': corr, 'pairs': pairs, 'feat_label': fl, 'comp': pd.DataFrame(rows)}
+
+
+# ---------------------------------------------------------------- A5 clustering
 def _profile_text(row: pd.Series, overall: pd.Series) -> str:
     """Plain-language label for a cluster from its medians/rates vs the whole train set."""
     bits = []
@@ -291,12 +337,65 @@ def _zoom(ax, x: np.ndarray, y: np.ndarray, q: float = 0.5) -> None:
         ax.text(0.99, 0.01, f'{out} outliers outside view', transform=ax.transAxes, ha='right', va='bottom', fontsize=6, color='grey')
 
 
-def plot_all(tr, desc, rank, curve, l1, pca, lda, clu, fig_dir: Path) -> None:
+def plot_all(tr, desc, rank, curve, l1, pca, lda, clu, rel, fig_dir: Path) -> None:
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     fig_dir.mkdir(parents=True, exist_ok=True)
     y = tr['label'].to_numpy()
+
+    # A4 correlation matrix + correlation of each feature with the label
+    fig, axes = plt.subplots(1, 2, figsize=(17, 7.5), gridspec_kw={'width_ratios': [1.35, 1]})
+    C = rel['corr']
+    im = axes[0].imshow(C.to_numpy(), cmap='RdBu_r', vmin=-1, vmax=1)
+    axes[0].set_xticks(range(len(C)))
+    axes[0].set_xticklabels(C.columns, rotation=90, fontsize=7)
+    axes[0].set_yticks(range(len(C)))
+    axes[0].set_yticklabels(C.index, fontsize=7)
+    axes[0].set_title('Correlation between features (train, log1p + StandardScaler)')
+    fig.colorbar(im, ax=axes[0], fraction=0.046)
+    fl = rel['feat_label'].iloc[::-1]
+    axes[1].barh(fl['feature'], fl['r_label'], color=np.where(fl['r_label'] > 0, '#d62728', '#1f77b4'))
+    axes[1].axvline(0, color='k', lw=0.8)
+    axes[1].set_xlabel('Pearson r with label (+ = more phishing)')
+    axes[1].set_title('Linear correlation of each feature with the label')
+    axes[1].tick_params(axis='y', labelsize=7)
+    fig.tight_layout()
+    fig.savefig(fig_dir / 'feature_correlation.png', dpi=150)
+    plt.close(fig)
+
+    # A4 feature distributions by label (log1p scale, outliers hidden)
+    fig, axes = plt.subplots(2, 4, figsize=(16, 7))
+    for ax, f in zip(axes.ravel(), BOX_FEATS):
+        v = np.log1p(tr[f].astype(float).to_numpy())
+        ax.boxplot([v[y == 0], v[y == 1]], showfliers=False, widths=0.6, patch_artist=True,
+                   boxprops={'facecolor': '#dbe9f6'}, medianprops={'color': 'k'})
+        ax.set_xticks([1, 2])
+        ax.set_xticklabels(['benign', 'phishing'])
+        r = float(rel['feat_label'].set_index('feature').loc[f, 'r_label'])
+        ax.set_title(f'{f}  (r = {r:+.2f})', fontsize=10)
+        ax.set_ylabel('log1p(value)', fontsize=8)
+    fig.suptitle('Feature distributions by label (train; boxes = quartiles, whiskers = 1.5 IQR, outliers hidden)')
+    fig.tight_layout()
+    fig.savefig(fig_dir / 'features_by_label.png', dpi=150)
+    plt.close(fig)
+
+    # A4 components vs label
+    cs = rel['comp'].set_index('component')
+    vals = [(f'PC{i + 1}', pca['proj5'][:, i]) for i in range(5)] + [('LDA1', lda['axis_tr'])]
+    fig, axes = plt.subplots(2, 3, figsize=(15, 7.5))
+    for ax, (name, v) in zip(axes.ravel(), vals):
+        lo, hi = np.percentile(v, [0.5, 99.5])
+        bins = np.linspace(lo, hi, 50)
+        for lab in (0, 1):
+            ax.hist(v[y == lab], bins=bins, alpha=0.55, density=True, color=LAB_COLOR[lab], label=LABEL[lab])
+        c = cs.loc[name]
+        ax.set_title(f"{name} ({c['var_share']:.1%} var)  r = {c['r_label']:+.2f}, val AUC = {c['single_val_auc']:.2f}", fontsize=9)
+        ax.legend(fontsize=7)
+    fig.suptitle('Principal components PC1..PC5 and the LDA axis by label (train; axes clipped to 0.5-99.5 percentiles)')
+    fig.tight_layout()
+    fig.savefig(fig_dir / 'components_vs_label.png', dpi=150)
+    plt.close(fig)
 
     # A1 ranking + top-k curve + L1 path
     fig, axes = plt.subplots(1, 3, figsize=(17, 5))
@@ -419,7 +518,7 @@ def plot_all(tr, desc, rank, curve, l1, pca, lda, clu, fig_dir: Path) -> None:
     fig.savefig(fig_dir / 'lda_projection.png', dpi=150)
     plt.close(fig)
 
-    # A4 k selection
+    # A5 k selection
     sel = clu['selection']
     km, gm = sel[sel['method'] == 'kmeans'], sel[sel['method'] == 'gmm_full']
     fig, axes = plt.subplots(1, 4, figsize=(20, 4.5))
@@ -442,7 +541,7 @@ def plot_all(tr, desc, rank, curve, l1, pca, lda, clu, fig_dir: Path) -> None:
     fig.savefig(fig_dir / 'clustering_selection.png', dpi=150)
     plt.close(fig)
 
-    # A4 cluster profile heatmap (z-scored medians)
+    # A5 cluster profile heatmap (z-scored medians)
     pr = clu['profiles']
     cols = ['pct_phishing', 'www_rate', 'vn_rate'] + [c for c in pr.columns if c.startswith('median_')]
     M = pr[cols].to_numpy(dtype=float)
@@ -463,7 +562,7 @@ def plot_all(tr, desc, rank, curve, l1, pca, lda, clu, fig_dir: Path) -> None:
     fig.savefig(fig_dir / 'cluster_profiles.png', dpi=150)
     plt.close(fig)
 
-    # A4 clusters on PC1-PC2: colour = cluster, marker = label
+    # A5 clusters on PC1-PC2: colour = cluster, marker = label
     P = pca['proj'][pi]
     cmap = plt.get_cmap('tab10')
     fig, axes = plt.subplots(1, 2, figsize=(15, 6))
@@ -504,9 +603,11 @@ def _table(df: pd.DataFrame, cols: list[str], fmt: dict | None = None) -> str:
     return '\n'.join(out)
 
 
-def write_report(tr, va, desc, rank, curve, l1, pca, lda, clu, path: Path) -> None:
+def write_report(tr, va, desc, rank, curve, l1, pca, lda, clu, rel, path: Path) -> None:
     pct = lambda x: f'{x:.1%}'  # noqa: E731
     n_tr = len(tr)
+    pcs = rel['comp'].iloc[:5]
+    ldr = rel['comp'].iloc[5]
     zero_share = int(((tr[FEATS] == 0).mean() > 0.5).sum())
 
     best = curve['val_macro_f1'].max()
@@ -668,7 +769,44 @@ Dữ liệu: `lda_coefficients.csv`.
 
 ---
 
-## A4. Phân cụm (K-Means, GMM)
+## A4. Quan hệ giữa dữ liệu và đầu ra (nhãn)
+
+### A4.1 Tương quan giữa các feature
+Ma trận tương quan Pearson giữa 21 feature (sau `log1p + StandardScaler`, hình `figures/feature_correlation.png` bên trái). Các cặp tương quan mạnh nhất:
+
+{_table(rel['pairs'].head(8), ['feature_a', 'feature_b', 'r'], {'r': lambda x: f'{x:+.2f}'})}
+
+Nhiều feature mang thông tin trùng nhau (ví dụ độ dài URL và số chữ cái). Đây là lý do PCA gộp được nhiều chiều, và là một giả định bị vi phạm của Naive Bayes (các feature độc lập).
+
+### A4.2 Tương quan tuyến tính của từng feature với nhãn
+`r_label`: hệ số tương quan **Pearson** giữa feature (đã chuẩn hóa) và nhãn (0 = benign, 1 = phishing), đo quan hệ **tuyến tính**. `rho_label`: hệ số **Spearman**, tính trên thứ hạng nên ít bị giá trị ngoại lai kéo lệch và bắt được quan hệ đơn điệu (tăng/giảm đều) dù không tuyến tính. Giá trị > 0: feature càng lớn càng nghiêng về phishing. |r| nhỏ không có nghĩa feature vô dụng (so với MI ở A1).
+
+{_table(rel['feat_label'], ['feature', 'r_label', 'rho_label', 'median_benign', 'median_phishing', 'mean_benign', 'mean_phishing'],
+        {'r_label': lambda x: f'{x:+.2f}', 'rho_label': lambda x: f'{x:+.2f}', 'median_benign': lambda x: f'{x:.3g}', 'median_phishing': lambda x: f'{x:.3g}'})}
+
+- Tương quan tuyến tính mạnh nhất: {', '.join(f"`{r.feature}` ({r.r_label:+.2f})" for r in rel['feat_label'].head(4).itertuples())}. Không feature nào có |r| vượt {abs(rel['feat_label']['r_label']).max():.2f}: **không một feature đơn lẻ nào tách được hai lớp**, cần kết hợp nhiều feature.{(chr(10) + f"- `subdom_cnt` rất quan trọng ở A1 nhưng r chỉ {float(rel['feat_label'].set_index('feature').loc['subdom_cnt', 'r_label']):+.2f}: quan hệ của nó với nhãn **không tuyến tính** (đúng 1 subdomain, đa số là `www.`, thì nghiêng mạnh về phishing; từ 2 subdomain trở lên lại nghiêng về benign). Tương quan tuyến tính không bắt được kiểu quan hệ này, còn MI thì bắt được.") if abs(float(rel['feat_label'].set_index('feature').loc['subdom_cnt', 'r_label'])) < 0.15 else ''}
+- Phân phối theo nhãn của {len(BOX_FEATS)} feature chính: `figures/features_by_label.png`.
+
+### A4.3 Thống kê các thành phần chính (PCA) và trục LDA, quan hệ với nhãn
+Mỗi thành phần là một "chiều dữ liệu chính" mới. Thống kê trên train (`var_share`: tỷ lệ phương sai của 21 feature chuẩn hóa mà thành phần giữ được; `r_label` / `rho_label`: tương quan Pearson / Spearman với nhãn trên train; `single_train_auc` / `single_val_auc`: AUC khi chỉ dùng thành phần đó để xếp hạng URL, trên train / val):
+
+{_table(rel['comp'], ['component', 'var_share', 'mean', 'std', 'min', 'max', 'skew', 'kurtosis', 'mean_benign', 'mean_phishing', 'r_label', 'rho_label', 'single_train_auc', 'single_val_auc'],
+        {'var_share': pct, 'mean': lambda x: f'{x:+.2f}', 'std': lambda x: f'{x:.2f}', 'min': lambda x: f'{x:+.1f}', 'max': lambda x: f'{x:+.1f}',
+         'skew': lambda x: f'{x:+.1f}', 'kurtosis': lambda x: f'{x:.0f}', 'mean_benign': lambda x: f'{x:+.2f}', 'mean_phishing': lambda x: f'{x:+.2f}',
+         'r_label': lambda x: f'{x:+.2f}', 'rho_label': lambda x: f'{x:+.2f}',
+         'single_train_auc': lambda x: f'{x:.3f}', 'single_val_auc': lambda x: f'{x:.3f}'})}
+
+Đọc bảng:
+- Các PC có trung bình 0 (do chuẩn hóa) và độ lệch chuẩn giảm dần (PC1 giữ nhiều phương sai nhất). Độ lệch (skew) và độ nhọn (kurtosis) lớn cho thấy phân phối rất lệch, có đuôi dài: vài URL bất thường nằm rất xa phần còn lại.
+- Trong PC1..PC5, thành phần liên quan tới nhãn nhiều nhất **trên train** là **{pcs.loc[pcs['single_train_auc'].idxmax(), 'component']}** (AUC {pcs['single_train_auc'].max():.2f}, Spearman |ρ| lớn nhất {pcs['rho_label'].abs().max():.2f} ở {pcs.loc[pcs['rho_label'].abs().idxmax(), 'component']}); **trên val** là **{pcs.loc[pcs['single_val_auc'].idxmax(), 'component']}** (AUC {pcs['single_val_auc'].max():.2f}). {'Không phải PC1 trong cả hai trường hợp. ' if 'PC1' not in (pcs.loc[pcs['single_train_auc'].idxmax(), 'component'], pcs.loc[pcs['single_val_auc'].idxmax(), 'component']) else ''}Mọi PC đều chỉ có tương quan **yếu** với nhãn (|r| ≤ {pcs['r_label'].abs().max():.2f}, |ρ| ≤ {pcs['rho_label'].abs().max():.2f}).{' PC hữu ích nhất thay đổi giữa train và val: val được thu thập ở giai đoạn sau, nên các hướng biến thiên lớn của dữ liệu không gắn ổn định với nhãn.' if pcs.loc[pcs['single_train_auc'].idxmax(), 'component'] != pcs.loc[pcs['single_val_auc'].idxmax(), 'component'] else ''}
+- Trục LDA có |r| = **{abs(ldr['r_label']):.2f}** và |ρ| = {abs(ldr['rho_label']):.2f}, cao hơn hẳn mọi PC: LDA được tối ưu để tách nhãn nên có **tương quan tuyến tính rõ rệt** với đầu ra. Đổi lại, trục LDA chỉ giữ {pct(lda['var_share'])} phương sai của dữ liệu: **giữ phương sai (PCA) và tách nhãn (LDA) là hai mục tiêu khác nhau**.
+- Hình `figures/components_vs_label.png`: phân phối PC1..PC5 và trục LDA theo nhãn. Hai màu chồng lên nhau càng ít thì thành phần đó càng có quan hệ với nhãn.
+
+Dữ liệu: `feature_correlation.csv`, `feature_label_correlation.csv`, `component_statistics.csv`.
+
+---
+
+## A5. Phân cụm (K-Means, GMM)
 
 **Làm gì:** gom URL thành k nhóm mà **không dùng nhãn**, với k = 2..10, bằng hai thuật toán:
 - **K-Means:** mỗi cụm có một tâm; mỗi URL thuộc về tâm gần nhất. Lặp lại cho tới khi tâm không đổi.
@@ -682,7 +820,7 @@ Cách chọn k (không cần nhãn):
 
 Cách đối chiếu với nhãn (chỉ để đánh giá, không dùng khi phân cụm): **ARI** (Adjusted Rand Index, 0 = như ngẫu nhiên, 1 = khớp hoàn toàn) và **NMI** (Normalized Mutual Information, 0..1). Đối chiếu với **cả nhãn lẫn họ nguồn** dữ liệu.
 
-### A4.1 Chọn k
+### A5.1 Chọn k
 {_table(km.reset_index(), ['k', 'inertia', 'silhouette', 'davies_bouldin', 'calinski_harabasz', 'ari_label', 'ari_source', 'nmi_label', 'nmi_source'],
         {'inertia': lambda x: f'{x:,.0f}', 'calinski_harabasz': lambda x: f'{x:,.0f}'})}
 
@@ -693,7 +831,7 @@ GMM (ma trận hiệp phương sai đầy đủ):
 - Silhouette cao nhất ở **k={k_sil}** ({_f(km.loc[k_sil, 'silhouette'])}); GMM có BIC thấp nhất ở **k={k_bic}**.
 - **Cụm khớp với nguồn nhiều hơn khớp với nhãn ở {src_wins}/{len(km)} giá trị k** (ARI vs nguồn so với ARI vs nhãn, K-Means). Cấu trúc tự nhiên của dữ liệu chủ yếu phản ánh **URL đến từ danh sách nào**. Đây là cùng hiện tượng phụ thuộc nguồn đo được ở `EXPERIMENTS.md`.
 
-### A4.2 Hồ sơ từng cụm (K-Means, k={clu['profile_k']})
+### A5.2 Hồ sơ từng cụm (K-Means, k={clu['profile_k']})
 k được chọn là k có silhouette cao nhất trong khoảng {PROFILE_K.start}..{PROFILE_K.stop - 1}, đủ chi tiết để diễn giải. Cột "Mô tả tự động" được sinh từ trung vị và tỷ lệ của cụm so với toàn bộ train.
 
 {chr(10).join(prof_lines)}
@@ -702,8 +840,8 @@ k được chọn là k có silhouette cao nhất trong khoảng {PROFILE_K.star
 - Trong {len(big)} cụm chiếm ≥ 1% dữ liệu: **{len(pure)} cụm gần như thuần một nhãn** (>95% hoặc <5% phishing), **{len(pure_src)} cụm có hơn 80% URL từ cùng một họ nguồn**.{f' Ngoài ra có {len(tiny)} cụm tí hon ({int(tiny[chr(110)].sum())} URL, chủ yếu từ ' + tiny['top_source'].mode().iloc[0] + '): K-Means tách riêng các URL ngoại lai này; xem cột mô tả trong bảng.' if len(tiny) else ''}
 - Trung vị chi tiết từng feature theo cụm: `cluster_profiles.csv`.
 
-### A4.3 Trực quan hóa cụm
-Hình `figures/cluster_scatter.png` vẽ train lên mặt phẳng PC1–PC2: **màu = cụm** (K-Means bên trái, GMM bên phải, cùng k={clu['profile_k']}), **hình dạng điểm = nhãn** (tròn = benign, chữ x = phishing). Trong cùng một màu có cả hai hình dạng: cụm không trùng với nhãn, đúng như ARI thấp ở A4.1.
+### A5.3 Trực quan hóa cụm
+Hình `figures/cluster_scatter.png` vẽ train lên mặt phẳng PC1–PC2: **màu = cụm** (K-Means bên trái, GMM bên phải, cùng k={clu['profile_k']}), **hình dạng điểm = nhãn** (tròn = benign, chữ x = phishing). Trong cùng một màu có cả hai hình dạng: cụm không trùng với nhãn, đúng như ARI thấp ở A5.1.
 
 Hình: `figures/clustering_selection.png`, `figures/cluster_profiles.png`, `figures/cluster_scatter.png`. Dữ liệu: `clustering_selection.csv`, `cluster_profiles.csv`.
 
@@ -738,9 +876,14 @@ def run_analysis(vv: pd.DataFrame, out_dir: Path, fig_dir: Path) -> None:
     print('  [analysis] A3 LDA ...', flush=True)
     lda = lda_analysis(tr, va)
     lda['coef'].to_csv(out_dir / 'lda_coefficients.csv', index=False)
-    print('  [analysis] A4 clustering (K-Means, GMM) ...', flush=True)
+    print('  [analysis] A5 clustering (K-Means, GMM) ...', flush=True)
     clu = clustering(tr)
     clu['selection'].to_csv(out_dir / 'clustering_selection.csv', index=False)
     clu['profiles'].to_csv(out_dir / 'cluster_profiles.csv', index=False)
-    plot_all(tr, desc, rank, curve, l1, pca, lda, clu, fig_dir)
-    write_report(tr, va, desc, rank, curve, l1, pca, lda, clu, out_dir / 'DATA_ANALYSIS.md')
+    print('  [analysis] A4 relation to the label ...', flush=True)
+    rel = relation_to_label(tr, pca, lda)
+    rel['corr'].to_csv(out_dir / 'feature_correlation.csv')
+    rel['feat_label'].to_csv(out_dir / 'feature_label_correlation.csv', index=False)
+    rel['comp'].to_csv(out_dir / 'component_statistics.csv', index=False)
+    plot_all(tr, desc, rank, curve, l1, pca, lda, clu, rel, fig_dir)
+    write_report(tr, va, desc, rank, curve, l1, pca, lda, clu, rel, out_dir / 'DATA_ANALYSIS.md')

@@ -18,11 +18,12 @@ README viết cho người **chưa biết gì về repo**. Đọc từ trên xu�
 1. [Bài toán](#1-bài-toán)
 2. [Dữ liệu](#2-dữ-liệu)
 3. [Tiền xử lý dữ liệu](#3-tiền-xử-lý-dữ-liệu-từng-bước)
-4. [Phân tích dữ liệu, giảm chiều và trực quan hóa](#4-phân-tích-dữ-liệu-giảm-chiều-và-trực-quan-hóa)
-5. [Hai mô hình: Logistic Regression và Gaussian Naive Bayes](#5-hai-mô-hình-logistic-regression-và-gaussian-naive-bayes)
-6. [Đánh giá thế nào cho đúng](#6-đánh-giá-thế-nào-cho-đúng)
-7. [Kết quả giữa kì](#7-kết-quả-giữa-kì)
-8. [Đối chiếu với yêu cầu giữa kì](#8-đối-chiếu-với-yêu-cầu-giữa-kì)
+4. [Phân tích và trực quan hóa dữ liệu](#4-phân-tích-và-trực-quan-hóa-dữ-liệu)
+5. [Phân cụm dữ liệu](#5-phân-cụm-dữ-liệu-k-means-gmm)
+6. [Hai mô hình: Logistic Regression và Gaussian Naive Bayes](#6-hai-mô-hình-logistic-regression-và-gaussian-naive-bayes)
+7. [Đánh giá thế nào cho đúng](#7-đánh-giá-thế-nào-cho-đúng)
+8. [Kết quả giữa kì](#8-kết-quả-giữa-kì)
+9. [Đối chiếu với yêu cầu giữa kì](#9-đối-chiếu-với-yêu-cầu-giữa-kì)
 
 **[Phần II. Cuối kì](#phần-ii-cuối-kì)**
 
@@ -55,7 +56,8 @@ Tại sao chỉ dùng URL mà không mở trang web ra xem? Vì URL có sẵn ng
 Lộ trình phần giữa kì:
 
 ```text
-Dữ liệu (2) ──► Tiền xử lý (3) ──► Phân tích, giảm chiều, phân cụm (4) ──► 2 mô hình (5) ──► Đánh giá (6) ──► Kết quả (7)
+Dữ liệu (2) ──► Tiền xử lý (3) ──► Phân tích, trực quan hóa, giảm chiều (4) ──► Phân cụm (5)
+            ──► 2 mô hình (6) ──► Đánh giá (7) ──► Kết quả (8)
 ```
 
 ---
@@ -72,7 +74,7 @@ Dữ liệu (2) ──► Tiền xử lý (3) ──► Phân tích, giảm chi�
 | Benign (`label=0`) | 16,410 (31%) |
 | Giá trị bị thiếu trong 21 feature | 0 |
 
-Dữ liệu **lệch lớp**: phishing nhiều gấp đôi benign. Điều này ảnh hưởng tới việc chọn metric (mục 6.2).
+Dữ liệu **lệch lớp**: phishing nhiều gấp đôi benign. Điều này ảnh hưởng tới việc chọn metric (mục 7.2).
 
 ### 2.2 URL đến từ đâu (rất quan trọng, sẽ quay lại nhiều lần)
 
@@ -84,7 +86,7 @@ Dữ liệu **lệch lớp**: phishing nhiều gấp đôi benign. Điều này 
 | `tinnhiem_org`, `tinnhiem_web` | Danh sách tổ chức, website được NCSC xác nhận tin cậy | benign | ≈7,900 |
 | `tranco`, `tranco_vn` | Các website phổ biến nhất thế giới / ở Việt Nam (bảng xếp hạng Tranco) | benign | ≈8,500 |
 
-Để ý: **mỗi nguồn chỉ chứa đúng một loại nhãn**. Nếu model học được "URL này trông giống nguồn nào", nó sẽ đoán đúng nhãn mà không cần hiểu phishing là gì. Đây là cái bẫy chính của dataset; mục 3.8 và 4.4 sẽ cho thấy nó.
+Để ý: **mỗi nguồn chỉ chứa đúng một loại nhãn**. Nếu model học được "URL này trông giống nguồn nào", nó sẽ đoán đúng nhãn mà không cần hiểu phishing là gì. Đây là cái bẫy chính của dataset; mục 3.8 và 5 sẽ cho thấy nó.
 
 ### 2.3 Độ tin cậy của nhãn (tier)
 Mỗi URL có một mức tin cậy:
@@ -113,7 +115,7 @@ Cách chia này có hai tính chất quan trọng:
 - **Chia theo nhóm domain.** Mọi URL cùng một domain (ví dụ `abc.com/a` và `abc.com/b`) nằm chung một split. Nếu không, model chỉ cần nhớ tên domain là đoán đúng trên test.
 - **Chia theo thời gian.** Train là phishing cũ nhất, test là phishing mới nhất. Điều này mô phỏng thực tế: model học từ quá khứ và phải đoán các chiêu lừa mới.
 
-Đề bài yêu cầu thử thêm các tỷ lệ train:val 4:1, 7:3, 6:4. Cách làm ở mục 6.3, kết quả ở mục 7.4.
+Đề bài yêu cầu thử thêm các tỷ lệ train:val 4:1, 7:3, 6:4. Cách làm ở mục 7.3, kết quả ở mục 8.4.
 
 ### 2.5 Bộ ví dụ dùng xuyên suốt README
 Ba ví dụ sau xuất hiện ở mọi bước. Các con số đi kèm được tính bằng chính code trong repo.
@@ -147,7 +149,7 @@ Tỷ lệ phishing khác nhau giữa ba tập vì dữ liệu được chia **th
 
 Đọc bảng:
 - Đa số URL chỉ là domain trần, rất ngắn (trung vị 15 ký tự).
-- Nhiều feature đếm gần như luôn bằng 0. Ví dụ `query_len` bằng 0 ở 99.9% URL, nhưng vẫn có URL dài tới 116 ký tự tham số: sau chuẩn hóa, giá trị đó cách trung bình tới 56 độ lệch chuẩn. Những feature "gần như hằng số" này gây rắc rối lớn cho Gaussian Naive Bayes (mục 5.3).
+- Nhiều feature đếm gần như luôn bằng 0. Ví dụ `query_len` bằng 0 ở 99.9% URL, nhưng vẫn có URL dài tới 116 ký tự tham số: sau chuẩn hóa, giá trị đó cách trung bình tới 56 độ lệch chuẩn. Những feature "gần như hằng số" này gây rắc rối lớn cho Gaussian Naive Bayes (mục 6.3).
 
 Thống kê cho thuộc tính dạng category (đuôi domain) ở mục 3.5.
 
@@ -238,7 +240,7 @@ Có thể thấy A và B **gần như dài bằng nhau**. Khác biệt nằm ở
   2. **`StandardScaler`:** đưa mọi feature về cùng thang đo bằng công thức `z = (x − trung bình) / độ lệch chuẩn`.
 - **Tại sao:**
   - Các feature đếm lệch rất mạnh: 11/21 feature có hơn 50% giá trị bằng 0, nhưng vài URL có giá trị rất lớn (mục 2.6). Không có `log1p`, vài giá trị cực lớn sẽ lấn át.
-  - `url_len` có thể lên tới hàng trăm, còn `is_ip` chỉ là 0 hoặc 1. Logistic Regression so sánh trọng số giữa các feature, còn PCA và phân cụm dựa trên khoảng cách, nên nếu không chuẩn hóa thì feature có đơn vị lớn sẽ lấn át (mục 4.2 cho thấy rõ điều này).
+  - `url_len` có thể lên tới hàng trăm, còn `is_ip` chỉ là 0 hoặc 1. Logistic Regression so sánh trọng số giữa các feature, còn PCA và phân cụm dựa trên khoảng cách, nên nếu không chuẩn hóa thì feature có đơn vị lớn sẽ lấn át (mục 4.3 cho thấy rõ điều này).
 - **Ví dụ:** URL A có `url_len` = 42 → log1p(42) = 3.76. Trên train, log1p(`url_len`) có trung bình 2.78 và độ lệch chuẩn 0.34, nên A có z = (3.76 − 2.78) / 0.34 ≈ **2.9**, tức dài hơn mức bình thường gần 3 lần độ lệch chuẩn.
 
 Code: `_numeric()` và `make_model()` trong `src/phishing_ml/models.py`.
@@ -254,7 +256,7 @@ Phần phân tích ở mục 4 sẽ liên tục chỉ về một feature: `subdo
 
 Lý do: các danh sách benign (Tranco, tinnhiem) lưu website dưới dạng domain trần như `shopee.vn`, còn danh sách đen nhiều khả năng lưu nguyên URL như người dùng báo cáo. Model vì thế học quy tắc **"có `www.` → phishing"**. Đây là một collection artefact giống `is_https` ở 3.2.
 
-**Ví dụ C** với Logistic Regression của phần giữa kì (mục 5.2):
+**Ví dụ C** với Logistic Regression của phần giữa kì (mục 6.2):
 
 | URL | P(phishing) | Model kết luận |
 |---|---|---|
@@ -265,16 +267,61 @@ Cùng một trang Shopee thật, chỉ thêm `www.` mà bị coi là lừa đả
 
 ---
 
-## 4. Phân tích dữ liệu, giảm chiều và trực quan hóa
+## 4. Phân tích và trực quan hóa dữ liệu
 
-Mục 3 biến URL thành các con số. Trước khi đưa vào model, ta cần **hiểu chính các con số đó**: feature nào thật sự khác nhau giữa phishing và benign, có giảm được số chiều không, dữ liệu có cấu trúc nhóm tự nhiên không, và cấu trúc đó phản ánh phishing hay phản ánh thứ khác.
+Mục 3 biến URL thành các con số. Trước khi đưa vào model, ta cần **hiểu chính các con số đó**: các feature liên quan với nhau và với nhãn ra sao, có giảm được số chiều không, và các chiều chính mới có quan hệ thế nào với đầu ra. Mục này làm theo đúng các ý của đề (mục 2.2), với **hai phương pháp giảm chiều: PCA và LDA**:
+
+| Ý của đề | Ở đâu |
+|---|---|
+| Phân tích các tham số thống kê của dữ liệu (theo từng trường hoặc tổng thể) | 2.6, 4.1, 4.2 |
+| Chuẩn hóa và đánh giá các thành phần chính theo các tham số thống kê | 3.7, 4.3, 4.5 |
+| Trực quan hóa từng cặp thành phần chính (4–6 thành phần) | 4.3 (PCA); 4.4 (LDA chỉ có 1 thành phần) |
+| Lượng thông tin bảo tồn theo phương sai giải thích, cho mỗi phương pháp | 4.3, 4.4, 4.5 |
+| Trực quan hóa quan hệ của các chiều chính với đầu ra, xem có tương quan tuyến tính không | 4.2, 4.5 |
+| So sánh giữa các phương pháp phân tích, giảm chiều | 4.6 |
 
 Quy ước cho cả mục:
 - Phân tích trên **21 feature số** (chưa gồm one-hot đuôi domain), đã qua `log1p` + `StandardScaler` (mục 3.7).
 - **Chỉ dùng tập train** (36,909 URL) để tính toán. Val chỉ dùng để chấm điểm ở các thí nghiệm có nhãn. **Test không được đụng tới.**
 - Code: `src/phishing_ml/analysis.py`. Chạy riêng: `python -m phishing_ml.cli analysis` (≈2 phút). Báo cáo đầy đủ với mọi bảng số: `outputs/DATA_ANALYSIS.md`.
 
-### 4.1 Xếp hạng và chọn feature: feature nào quan trọng, cần bao nhiêu là đủ?
+### 4.1 Tương quan giữa các feature
+- **Làm gì:** tính **hệ số tương quan Pearson** `r` giữa mọi cặp trong 21 feature. `r` nằm trong [−1, 1]: gần +1 là hai feature tăng cùng nhau, gần −1 là cái này tăng thì cái kia giảm, gần 0 là không có quan hệ tuyến tính.
+- **Tại sao:** nếu nhiều feature mang cùng một thông tin thì có thể gộp chúng lại (giảm chiều), và một số mô hình (như Naive Bayes, mục 6.3) giả định các feature độc lập.
+- **Kết quả** (hình `outputs/figures/feature_correlation.png`, bên trái; `is_ip` luôn bằng 0 trên train nên bị bỏ khỏi hình):
+
+  | Cặp feature | r |
+  |---|---|
+  | `letter_ratio` – `digit_ratio` | −0.96 |
+  | `digit_cnt` – `digit_ratio` | +0.95 |
+  | `url_len` – `letter_cnt` | +0.93 |
+  | `subdom_cnt` – `dot_cnt` | +0.90 |
+  | `special_cnt` – `dot_cnt` | +0.90 |
+  | `qm_cnt` – `query_len` | +0.88 |
+
+  Các feature tạo thành vài **nhóm trùng thông tin**: nhóm độ dài (`url_len`, `letter_cnt`, `dom_len`), nhóm chữ số (`digit_cnt`, `digit_ratio`, `letter_ratio`), nhóm dấu chấm/subdomain (`subdom_cnt`, `dot_cnt`, `special_cnt`), nhóm tham số truy vấn (`query_len`, `qm_cnt`, `eq_cnt`). Đây là lý do PCA nén được 21 chiều xuống 7 mà vẫn giữ 90% phương sai (4.3).
+
+### 4.2 Quan hệ của từng feature với đầu ra
+**a) Tương quan tuyến tính với nhãn.** Tính `r` giữa từng feature (đã chuẩn hóa) và nhãn (0 = benign, 1 = phishing). `r` > 0: feature càng lớn càng nghiêng về phishing. Kèm hệ số **Spearman** `ρ`, tính trên thứ hạng nên ít bị giá trị ngoại lai kéo lệch. Hình `outputs/figures/feature_correlation.png`, bên phải:
+
+| Feature | r | ρ | Trung bình (benign) | Trung bình (phishing) |
+|---|---|---|---|---|
+| `digit_cnt` | +0.38 | +0.39 | 0.13 | 1.34 |
+| `tld_len` | −0.35 | −0.24 | 4.26 | 3.11 |
+| `digit_ratio` | +0.34 | +0.38 | 0.010 | 0.101 |
+| `letter_ratio` | −0.30 | −0.26 | 0.874 | 0.787 |
+| `letter_cnt` | −0.21 | −0.20 | 15.4 | 12.4 |
+| `subdom_cnt` | +0.08 | | 0.46 | 0.52 |
+| `entropy` | +0.01 | | 3.28 | 3.28 |
+
+Đọc bảng:
+- URL phishing có **nhiều chữ số hơn** (trung bình 1.34 so với 0.13) và **đuôi domain ngắn hơn** (`com`, `xyz` so với `gov.vn`, `edu.vn`).
+- **Không feature nào có |r| vượt 0.38**: không một feature đơn lẻ nào tách được hai lớp bằng một đường thẳng, cần kết hợp nhiều feature.
+- `subdom_cnt` là feature tạo bước nhảy điểm lớn nhất khi chọn feature (phần c bên dưới) nhưng `r` chỉ +0.08. Lý do: quan hệ của nó với nhãn **không tuyến tính**. Đúng 1 subdomain (đa số là `www.`) thì 81% là phishing, nhưng từ 2 subdomain trở lên thì đa số lại là benign. Hệ số tương quan tuyến tính không bắt được kiểu quan hệ "lên rồi xuống" này.
+
+**b) Phân phối theo nhãn.** Hình `outputs/figures/features_by_label.png`: boxplot của 8 feature chính, tách theo benign và phishing (hộp = 25%–75% số URL, đường giữa = trung vị). Ví dụ: `digit_cnt` của benign gần như luôn bằng 0, còn phishing thì 25% URL có từ 2 chữ số trở lên; `letter_ratio` của benign tập trung sát 0.88, còn phishing trải rộng hơn nhiều.
+
+**c) Xếp hạng và chọn feature: feature nào quan trọng, cần bao nhiêu là đủ?**
 - **Làm gì:**
   1. **Xếp hạng bằng mutual information (MI):** với mỗi feature, đo xem biết giá trị của nó thì bớt được bao nhiêu "không chắc chắn" về nhãn. MI = 0 nghĩa là feature và nhãn độc lập (feature vô dụng); MI càng lớn thì feature càng mang nhiều thông tin về nhãn. MI bắt được mọi kiểu quan hệ, kể cả phi tuyến.
   2. **Top-k theo MI:** lần lượt train Logistic Regression với 1, 2, …, 21 feature có MI cao nhất, đo macro-F1 trên val.
@@ -295,7 +342,7 @@ Kết quả (hình `outputs/figures/feature_selection.png`; số liệu `outputs
   Khi có đúng 1 subdomain (đa số là `www.`), tỷ lệ phishing là 81%. Phần lớn sức mạnh của 21 feature số đến từ dấu vết thu thập `www.` (mục 3.8), chứ không phải từ "hình dạng" của URL lừa đảo. Ví dụ C: `www.shopee.vn` có `subdom_cnt` = 1, còn `shopee.vn` có `subdom_cnt` = 0.
 - **L1:** với C = 0.02, model chỉ giữ **12/21 feature** mà val macro-F1 = 0.782, ngang mức tốt nhất. Có thể bỏ gần một nửa số feature mà không mất gì.
 
-### 4.2 PCA (phân tích thành phần chính): giảm chiều không dùng nhãn
+### 4.3 PCA (phân tích thành phần chính): giảm chiều không dùng nhãn
 - **Làm gì:** PCA "xoay" hệ trục tọa độ 21 chiều sao cho trục thứ nhất (PC1) nằm theo hướng dữ liệu trải rộng nhất, PC2 theo hướng trải rộng nhất còn lại (vuông góc với PC1), và cứ thế tiếp. Mỗi PC là một tổ hợp tuyến tính của 21 feature, ví dụ `PC1 = 0.39·letter_cnt + 0.39·url_len + 0.33·special_cnt + …`. Các hệ số này gọi là **loading**: loading lớn nghĩa là feature đó đóng góp nhiều vào PC.
 - **Tại sao:** (1) giảm chiều: nếu vài PC đầu giữ được gần hết phương sai thì bỏ được các PC sau; (2) gộp các feature trùng thông tin (ví dụ `url_len` và `letter_cnt` tương quan 0.95); (3) vẽ dữ liệu 21 chiều lên mặt phẳng 2D.
 
@@ -334,11 +381,11 @@ Không chuẩn hóa thì PCA chỉ "thấy" `url_len` và `letter_cnt`. Lý do k
 | PC4 | 9.8% | 0.64 |
 | PC8 | 3.7% | 0.61 |
 
-PC hữu ích nhất là PC3, không phải PC1. PCA chọn hướng theo **phương sai** mà không nhìn nhãn, nên hướng "trải rộng nhất" (độ dài URL) không trùng với hướng "tách phishing khỏi benign" (PC3 chứa `subdom_cnt`, tức là `www.`). Vì vậy giữ ít PC sẽ mất thông tin: ở mục 7.1, dùng PCA làm Logistic Regression kém hẳn.
+Trên val, PC hữu ích nhất là PC3; trên train là PC2 (mục 4.5). Trong cả hai trường hợp, **không phải PC1**. PCA chọn hướng theo **phương sai** mà không nhìn nhãn, nên hướng "trải rộng nhất" (độ dài URL) không trùng với hướng "tách phishing khỏi benign". Vì vậy giữ ít PC sẽ mất thông tin: ở mục 8.1, dùng PCA làm Logistic Regression kém hẳn.
 
 Số liệu: `outputs/pca_scaling_comparison.csv`, `outputs/pca_loadings.csv`, `outputs/pca_component_auc.csv`.
 
-### 4.3 LDA (Linear Discriminant Analysis): giảm chiều có dùng nhãn
+### 4.4 LDA (Linear Discriminant Analysis): giảm chiều có dùng nhãn
 - **Làm gì:** LDA cũng chiếu dữ liệu lên một hướng, nhưng chọn hướng sao cho **hai lớp cách xa nhau nhất** so với độ trải rộng bên trong mỗi lớp. Khác PCA, LDA **dùng nhãn** khi học. Với C lớp, LDA cho tối đa C − 1 thành phần; bài toán có 2 lớp nên LDA nén 21 chiều xuống **đúng 1 chiều**.
 - **Tại sao:** đề bài yêu cầu ít nhất hai phương pháp giảm chiều. PCA và LDA là hai đại diện đối lập: không giám sát (giữ phương sai) và có giám sát (giữ khả năng tách lớp).
 
@@ -349,14 +396,67 @@ Số liệu: `outputs/pca_scaling_comparison.csv`, `outputs/pca_loadings.csv`, `
 | Số chiều | Tùy chọn (90% phương sai cần 7) | 1 |
 | Val AUC của 1 thành phần tốt nhất | 0.70 (PC3) | **0.885** |
 
-- **Kết quả:** chỉ với 1 chiều, LDA đạt AUC 0.885, cao hơn mọi thành phần PCA đứng riêng. Feature có trọng số lớn nhất trên trục LDA lại là `subdom_cnt` (+3.22), tức `www.`, giống phát hiện ở 4.1.
-- **Hình** `outputs/figures/lda_projection.png`: bên trái là trục LDA tô màu theo nhãn, bên phải theo nguồn. Benign của tinnhiem và benign của Tranco nằm ở hai vị trí khác hẳn nhau trên trục: dữ liệu phân nhóm theo nguồn.
-- Ở mục 7.1, LDA được dùng làm đầu vào cho cả hai mô hình: nén còn 1 chiều mà gần như không mất điểm.
+- **Kết quả:** chỉ với 1 chiều, LDA đạt AUC 0.885 trên val, cao hơn mọi thành phần PCA đứng riêng. Feature có trọng số lớn nhất trên trục LDA lại là `subdom_cnt` (+3.22), tức `www.`, giống phát hiện ở 4.2.
+- **Phương sai giải thích:** LDA không chọn hướng theo phương sai, nên "giữ bao nhiêu % phương sai" có ý nghĩa khác với PCA. Trục LDA duy nhất chứa toàn bộ thông tin tách lớp mà LDA tìm được, nhưng chỉ giữ **0.3%** phương sai của 21 feature chuẩn hóa (so với 27.4% của PC1). LDA bỏ gần hết phương sai mà vẫn tách nhãn tốt hơn mọi PC: phương sai lớn và khả năng tách nhãn là hai thứ khác nhau.
+- **Trực quan hóa:** vì chỉ có 1 thành phần nên LDA không vẽ được theo cặp như PCA; thay vào đó vẽ phân phối của trục LDA. Hình `outputs/figures/lda_projection.png`: bên trái tô màu theo nhãn, bên phải theo nguồn. Benign của tinnhiem và benign của Tranco nằm ở hai vị trí khác hẳn nhau trên trục: dữ liệu phân nhóm theo nguồn.
+- Ở mục 8.1, LDA được dùng làm đầu vào cho cả hai mô hình: nén còn 1 chiều mà gần như không mất điểm.
 
-### 4.4 Phân cụm (K-Means, GMM)
-- **Làm gì:** gom URL thành k nhóm **mà không dùng nhãn**, rồi xem các nhóm đó là gì.
+### 4.5 Thống kê các chiều chính mới và quan hệ với đầu ra
+- **Làm gì:** coi mỗi thành phần (PC1..PC5 của PCA và trục LDA) là một "chiều dữ liệu" mới, rồi tính các tham số thống kê của nó trên train và đo quan hệ của nó với nhãn.
+- **Tại sao:** đề yêu cầu đánh giá các thành phần chính theo tham số thống kê, và xem các chiều chính có tương quan tuyến tính với đầu ra không.
+
+| Thành phần | % phương sai | Độ lệch chuẩn | Min / max | Độ lệch (skew) | Trung bình benign / phishing | r với nhãn | AUC train | AUC val |
+|---|---|---|---|---|---|---|---|---|
+| PC1 | 27.4% | 2.34 | −7.3 / +45.8 | +1.5 | +0.76 / −0.32 | −0.21 | 0.62 | 0.58 |
+| PC2 | 20.8% | 2.04 | −2.0 / +121.1 | +35.3 | −0.50 / +0.21 | +0.16 | **0.72** | 0.60 |
+| PC3 | 15.1% | 1.74 | −29.1 / +6.0 | −0.7 | −0.28 / +0.12 | +0.10 | 0.56 | **0.70** |
+| PC4 | 9.8% | 1.40 | −12.5 / +8.3 | −0.1 | −0.53 / +0.22 | +0.24 | 0.66 | 0.64 |
+| PC5 | 7.2% | 1.20 | −30.7 / +30.7 | +9.0 | −0.15 / +0.06 | +0.08 | 0.54 | 0.58 |
+| **Trục LDA** | 0.3% | 1.40 | −6.5 / +4.4 | −1.1 | −1.50 / +0.64 | **+0.70** | **0.93** | **0.89** |
+
+(Mọi thành phần có trung bình 0. "AUC train / val": khả năng xếp hạng phishing trên benign khi chỉ dùng thành phần đó, 0.5 = đoán mò, 1 = hoàn hảo.)
+
+Đọc bảng:
+- **Độ lệch chuẩn giảm dần từ PC1 đến PC5**, đúng như cách PCA xếp thứ tự. Độ lệch (skew) lớn ở PC2 (+35) và PC5 (+9) cho thấy phân phối có **đuôi rất dài**: vài URL bất thường (URL có tham số truy vấn, như URL A) nằm cực xa phần còn lại. Ví dụ PC2 có max = 121 trong khi độ lệch chuẩn chỉ 2.
+- **Các PC chỉ có tương quan yếu với nhãn** (|r| ≤ 0.24). PC liên quan tới nhãn nhiều nhất trên train là PC2, trên val lại là PC3: hướng biến thiên lớn của dữ liệu không gắn ổn định với nhãn, vì val được thu thập ở giai đoạn sau train.
+- **Trục LDA có tương quan tuyến tính rõ với nhãn** (r = +0.70): trung bình của benign là −1.50, của phishing là +0.64, cách nhau hơn 1.5 lần độ lệch chuẩn.
+- **Hình** `outputs/figures/components_vs_label.png`: histogram của PC1..PC5 và trục LDA, tô màu theo nhãn. Ở các PC, hai màu chồng lên nhau gần hết. Trên trục LDA, phishing dồn về bên phải, còn benign tách thành mấy đỉnh riêng ở bên trái. Đối chiếu với `lda_projection.png` (bên phải, tô màu theo nguồn): đỉnh quanh −2 gần như toàn URL tinnhiem, hai đỉnh quanh −0.9 và −0.4 là URL Tranco, và hai đỉnh Tranco này nằm sát vùng phishing. Đây là lý do URL Tranco hay bị đoán nhầm hơn URL tinnhiem.
+
+Số liệu: `outputs/component_statistics.csv`, `outputs/feature_label_correlation.csv`, `outputs/feature_correlation.csv`.
+
+### 4.6 So sánh hai phương pháp giảm chiều
+
+| | PCA | LDA |
+|---|---|---|
+| Loại | Không giám sát (không dùng nhãn) | Có giám sát (dùng nhãn) |
+| Mục tiêu | Giữ nhiều phương sai nhất | Tách hai lớp xa nhất |
+| Số thành phần tối đa | 21 (bằng số feature) | 1 (= số lớp − 1) |
+| Phương sai giữ được | 5 PC: 80.3%; 7 PC: 90.3% | 0.3% |
+| Tương quan với nhãn (thành phần tốt nhất) | yếu, \|r\| ≤ 0.24 | mạnh, r = +0.70 |
+| AUC val (thành phần tốt nhất) | 0.70 (PC3) | **0.885** |
+| Vẽ được theo cặp | Có (4.3) | Không, chỉ có 1 trục (4.4) |
+| Khi làm đầu vào cho mô hình (mục 8.1) | Logistic Regression kém hẳn (val 0.796 → 0.616) | Gần như không mất điểm (0.796 → 0.786), giúp Gaussian NB (0.610 → 0.785) |
+
+**Kết luận:** PCA hữu ích để **hiểu cấu trúc** dữ liệu (nhóm feature trùng thông tin, URL bất thường, trực quan hóa 2D), nhưng không phù hợp để giảm chiều cho bài toán phân loại này. LDA giữ đúng thông tin cần cho việc phân loại, nhưng chỉ cho 1 chiều nên khó dùng để khám phá dữ liệu. Hai phương pháp bổ sung cho nhau.
+
+### 4.7 Tóm tắt: phân tích dữ liệu dẫn tới quyết định gì
+
+| Phát hiện | Hệ quả |
+|---|---|
+| Feature lệch mạnh, nhiều số 0 (2.6, 4.5) | Dùng `log1p` trước khi chuẩn hóa (3.7); Gaussian NB cần xử lý riêng (6.3) |
+| Nhiều nhóm feature trùng thông tin (4.1) | PCA nén được nhiều chiều; giả định độc lập của Naive Bayes bị vi phạm (6.3) |
+| Không feature đơn lẻ nào tách được hai lớp (4.2) | Cần mô hình kết hợp nhiều feature |
+| Sức mạnh của feature số phần lớn đến từ `subdom_cnt`, tức `www.` (4.2) | Đọc mọi kết quả kèm giới hạn ở 3.8 |
+| PC hữu ích nhất không phải PC1, và thay đổi giữa train và val (4.3, 4.5) | PCA không phù hợp để giảm chiều cho bài toán này; kiểm chứng ở 8.1 |
+| LDA nén còn 1 chiều mà AUC vẫn 0.885 (4.4, 4.6) | LDA là cách giảm chiều tốt hơn PCA ở đây; dùng làm đầu vào ở 8.1 |
+
+---
+
+## 5. Phân cụm dữ liệu (K-Means, GMM)
+- **Làm gì:** gom URL thành k nhóm **mà không dùng nhãn** (bỏ qua trường đầu ra), rồi xem các nhóm đó là gì. Dữ liệu: 21 feature số của train, đã qua `log1p` + `StandardScaler`.
 - **Tại sao:** nếu URL phishing và benign tự tách thành hai nhóm, bài toán sẽ dễ. Nếu không, ta muốn biết dữ liệu tự chia theo tiêu chí nào.
 
+### 5.1 Hai thuật toán và cách chọn số cụm
 **Hai thuật toán:**
 - **K-Means:** (1) chọn ngẫu nhiên k điểm làm tâm; (2) gán mỗi URL vào tâm gần nhất; (3) dời mỗi tâm về trung bình các URL của nó; lặp (2)–(3) đến khi tâm không đổi. Kết quả là các cụm "tròn" quanh tâm. Chạy 10 lần với khởi tạo khác nhau, giữ lần tốt nhất.
 - **GMM (Gaussian Mixture Model):** mỗi cụm là một phân phối chuẩn nhiều chiều có hình **elip** tùy ý (ma trận hiệp phương sai đầy đủ). Mỗi URL có xác suất thuộc từng cụm, nên các cụm được phép chồng lên nhau.
@@ -371,6 +471,7 @@ Số liệu: `outputs/pca_scaling_comparison.csv`, `outputs/pca_loadings.csv`, `
 | **Calinski–Harabasz** | Tỷ lệ phương sai giữa các cụm so với phương sai trong cụm | Cao |
 | **BIC** (cho GMM) | Độ khớp dữ liệu trừ đi một khoản phạt theo số tham số, để không chọn k quá lớn | Thấp |
 
+### 5.2 Quan hệ giữa cụm và đầu ra (đo định lượng)
 **Đối chiếu với nhãn (chỉ để đánh giá, không dùng khi phân cụm):**
 - **ARI (Adjusted Rand Index):** xét mọi cặp URL, hai cách chia có đồng ý "cặp này cùng nhóm / khác nhóm" không, đã trừ phần trùng do ngẫu nhiên. 0 = như chia ngẫu nhiên, 1 = khớp hoàn toàn.
 - **NMI (Normalized Mutual Information):** cụm chứa bao nhiêu thông tin về nhãn, từ 0 đến 1.
@@ -381,8 +482,6 @@ Mình đối chiếu cụm với **hai thứ**: nhãn (phishing/benign) và **h�
 - Silhouette của K-Means chỉ từ 0.26 đến 0.33 (tối đa là 1): dữ liệu có cấu trúc cụm, nhưng các cụm không tách nhau rõ.
 - ARI với nhãn cao nhất chỉ **0.07** (K-Means) và 0.19 (GMM): **cụm không trùng với phishing/benign**.
 - Ở **cả 9 giá trị k**, ARI với **nguồn** cao hơn ARI với **nhãn**. Dữ liệu tự nhóm theo "URL đến từ danh sách nào" nhiều hơn là theo "URL có lừa đảo không".
-
-**Trực quan hóa cụm.** Hình `outputs/figures/cluster_scatter.png` vẽ train lên mặt phẳng PC1–PC2: **màu = cụm** (K-Means bên trái, GMM bên phải, cùng k = 6), **hình dạng điểm = nhãn** (tròn = benign, chữ x = phishing). Trong cùng một màu có lẫn cả hai hình dạng: cụm không trùng với nhãn, đúng như ARI thấp ở trên.
 
 **Hồ sơ cụm** (K-Means, k = 6: k có silhouette cao nhất trong 4..8; hình `outputs/figures/cluster_profiles.png`):
 
@@ -411,21 +510,17 @@ Mình đối chiếu cụm với **hai thứ**: nhãn (phishing/benign) và **h�
 
 Cùng một trang Shopee mà nằm ở hai cụm khác nhau, chỉ vì có hay không có `www.`.
 
+### 5.3 Trực quan hóa cụm
+Hình `outputs/figures/cluster_scatter.png` vẽ train lên mặt phẳng PC1–PC2: **màu = cụm** (K-Means bên trái, GMM bên phải, cùng k = 6), **hình dạng điểm = nhãn** (tròn = benign, chữ x = phishing). Trong cùng một màu có lẫn cả hai hình dạng: cụm không trùng với nhãn, đúng như ARI thấp ở 5.2.
+
 Số liệu: `outputs/clustering_selection.csv`, `outputs/cluster_profiles.csv`.
 
-### 4.5 Tóm tắt: phân tích dữ liệu dẫn tới quyết định gì
-
-| Phát hiện | Hệ quả |
-|---|---|
-| Feature lệch mạnh, nhiều số 0 (2.6) | Dùng `log1p` trước khi chuẩn hóa (3.7); Gaussian NB cần xử lý riêng (5.3) |
-| Sức mạnh của feature số phần lớn đến từ `subdom_cnt`, tức `www.` (4.1) | Đọc mọi kết quả kèm giới hạn ở 3.8 |
-| PC hữu ích nhất không phải PC1 (4.2) | PCA không phù hợp để giảm chiều cho bài toán này; kiểm chứng ở 7.1 |
-| LDA nén còn 1 chiều mà AUC vẫn 0.885 (4.3) | LDA là cách giảm chiều tốt hơn PCA ở đây; dùng làm đầu vào ở 7.1 |
-| Cụm khớp với nguồn hơn với nhãn (4.4) | Dữ liệu phân nhóm theo nguồn thu thập; kiểm tra thêm ở Phụ lục A.4 |
+### 5.4 Kết luận phân cụm
+Dữ liệu có cấu trúc cụm, nhưng **cụm khớp với nguồn thu thập hơn là với nhãn**, và hai cụm lớn nhất tách nhau theo `www.`. Phân cụm không tự tách được phishing khỏi benign; nó xác nhận lại hai giới hạn của dataset đã thấy ở mục 4: dữ liệu phân nhóm theo nguồn, và dấu vết `www.` (Phụ lục A.4 kiểm tra thêm điều này).
 
 ---
 
-## 5. Hai mô hình: Logistic Regression và Gaussian Naive Bayes
+## 6. Hai mô hình: Logistic Regression và Gaussian Naive Bayes
 
 Đề bài yêu cầu so sánh các mô hình khác nhau về bản chất. Hai mô hình giữa kì được chọn vì chúng đối lập nhau ở cả hai tiêu chí:
 
@@ -447,14 +542,14 @@ Cả hai được chạy trên **bốn loại đầu vào** để so sánh dữ 
 
 Code: `src/phishing_ml/models.py`. Chạy riêng: `python -m phishing_ml.cli models` (≈1 phút). Báo cáo đầy đủ: `outputs/MODELS.md`.
 
-### 5.1 Dummy (mốc so sánh tối thiểu)
+### 6.1 Dummy (mốc so sánh tối thiểu)
 - **Làm gì:** luôn đoán lớp xuất hiện nhiều nhất trong train (phishing), không nhìn vào dữ liệu.
-- **Tại sao cần:** để biết một model "thật" có hơn đoán mò không. Dummy đạt accuracy **78.5% trên val** mà không học gì. Vậy model đạt 80% accuracy chưa chắc đã giỏi (mục 6.2).
+- **Tại sao cần:** để biết một model "thật" có hơn đoán mò không. Dummy đạt accuracy **78.5% trên val** mà không học gì. Vậy model đạt 80% accuracy chưa chắc đã giỏi (mục 7.2).
 
-### 5.2 Logistic Regression
+### 6.2 Logistic Regression
 - **Cách hoạt động:** gán cho mỗi feature một trọng số `w`, tính điểm `s = b + w₁·x₁ + … + wₙ·xₙ`, rồi đưa qua hàm sigmoid `P = 1 / (1 + e^(−s))` để được xác suất phishing từ 0 đến 1. Nếu `P ≥ 0.5` thì kết luận phishing. Vì điểm `s` là tổng có trọng số, tập các URL có `P = 0.5` là một siêu phẳng: biên quyết định tuyến tính.
 - **Học thế nào:** tìm `w` để tổng log-loss trên train nhỏ nhất, cộng thêm một khoản phạt `‖w‖²` (regularization L2) để trọng số không quá lớn.
-- **Siêu tham số `C`:** điều chỉnh mức phạt. C nhỏ thì phạt nặng, model đơn giản, ít học thuộc; C lớn thì model bám sát dữ liệu hơn. Thử C = 0.01, 0.1, 1, 10, 100 và chọn trên val: **C = 1** (mục 7.3).
+- **Siêu tham số `C`:** điều chỉnh mức phạt. C nhỏ thì phạt nặng, model đơn giản, ít học thuộc; C lớn thì model bám sát dữ liệu hơn. Thử C = 0.01, 0.1, 1, 10, 100 và chọn trên val: **C = 1** (mục 8.3).
 - **Ví dụ** (đầu vào `num+tld`):
 
   | URL | P(phishing) | Kết luận |
@@ -474,7 +569,7 @@ Code: `src/phishing_ml/models.py`. Chạy riêng: `python -m phishing_ml.cli mod
   | đuôi `vip` / `top` / `xyz` | +2.83 / +2.55 / +2.36 | Đuôi rẻ, hay bị lạm dụng → phishing |
   | `digit_ratio` | +2.45 | Nhiều chữ số → phishing hơn |
 
-### 5.3 Gaussian Naive Bayes
+### 6.3 Gaussian Naive Bayes
 - **Cách hoạt động:** học xem URL của **từng lớp** "trông như thế nào", rồi dùng định lý Bayes để đảo lại:
 
   ```text
@@ -491,7 +586,7 @@ Code: `src/phishing_ml/models.py`. Chạy riêng: `python -m phishing_ml.cli mod
   - URL nào có đường dẫn hoặc tham số bị đẩy hẳn về phishing. Với NB dùng nguyên 21 feature, **B (Cổng dịch vụ công) bị chấm P(phishing) = 1.00**, chỉ vì B có đường dẫn `/p/home/...`.
   - Ngược lại, URL không có tham số (gần như toàn bộ phishing) bị kéo về benign: NB thô bỏ sót 5,489/5,705 URL phishing trên val.
 - **Cách sửa: bỏ feature gần như hằng số.** Trước khi đưa vào NB, bỏ các cột bằng 0 ở ít nhất 99% URL train (danh sách cột bị bỏ học trên train). Với đầu vào `num`, NB còn 13/21 feature. Bước này giúp val macro-F1 của NB (đầu vào `num+tld`) tăng từ 0.46 lên 0.61. Có thể bật hoặc tắt bước này như một siêu tham số, chọn trên val. Code: `NearConstantDrop` trong `transformers.py`.
-- **Ví dụ** (NB đã chỉnh, đầu vào `num+tld`; so với Logistic Regression ở 5.2):
+- **Ví dụ** (NB đã chỉnh, đầu vào `num+tld`; so với Logistic Regression ở 6.2):
 
   | URL | Logistic Regression | Gaussian NB |
   |---|---|---|
@@ -500,13 +595,13 @@ Code: `src/phishing_ml/models.py`. Chạy riêng: `python -m phishing_ml.cli mod
   | C `www.shopee.vn` | **0.80** ❌ | 0.03 ✅ |
   | C `shopee.vn` | 0.09 ✅ | 0.04 ✅ |
 
-  Logistic Regression mắc bẫy `www.` (mục 3.8), còn NB trong ví dụ này thì không. Nhưng tính trên toàn bộ val, NB kém hơn nhiều (mục 7): đúng ở vài ví dụ không có nghĩa là tốt hơn trên toàn bộ dữ liệu.
+  Logistic Regression mắc bẫy `www.` (mục 3.8), còn NB trong ví dụ này thì không. Nhưng tính trên toàn bộ val, NB kém hơn nhiều (mục 8): đúng ở vài ví dụ không có nghĩa là tốt hơn trên toàn bộ dữ liệu.
 
 ---
 
-## 6. Đánh giá thế nào cho đúng
+## 7. Đánh giá thế nào cho đúng
 
-### 6.1 Ba tập dữ liệu, ba vai trò
+### 7.1 Ba tập dữ liệu, ba vai trò
 ```text
 train ──► model học tham số (trọng số, trung bình, phương sai, trục PCA/LDA, ...)
 val   ──► so sánh các siêu tham số (C, var_smoothing, ...) ──► chọn cấu hình tốt nhất
@@ -514,7 +609,7 @@ test  ──► chấm điểm cấu hình đã chọn, chỉ để báo cáo
 ```
 Tại sao không chọn trên test? Nếu nhìn điểm test, sửa model, rồi nhìn lại, ta đang gián tiếp "học" trên test và con số cuối sẽ đẹp hơn thực tế. Trong phần giữa kì, mọi siêu tham số đều được chọn trên val; test chỉ dùng để báo cáo.
 
-### 6.2 Các metric và "nghịch lý accuracy"
+### 7.2 Các metric và "nghịch lý accuracy"
 Mọi metric đều coi **phishing là lớp dương**. Lấy kết quả thật của Logistic Regression (`num+tld`, C = 1) trên test làm ví dụ:
 
 | | Đoán benign | Đoán phishing |
@@ -534,27 +629,27 @@ Mọi metric đều coi **phishing là lớp dương**. Lấy kết quả thật
 
 **Nghịch lý accuracy:** trên val, dummy "luôn đoán phishing" đạt accuracy **0.785**, còn Gaussian NB (`num+tld`) chỉ đạt **0.667**. Nhìn accuracy thì dummy "tốt hơn". Nhưng dummy không nhận ra được URL benign nào, nên macro-F1 của nó chỉ **0.44**, còn NB đạt 0.61. Vì vậy đồ án luôn so với dummy, và chốt kết quả bằng **macro-F1**, không chốt bằng accuracy.
 
-### 6.3 Chia train:val theo các tỷ lệ 4:1, 7:3, 6:4
+### 7.3 Chia train:val theo các tỷ lệ 4:1, 7:3, 6:4
 Đề bài yêu cầu thử nhiều tỷ lệ chia train:val. Cách làm:
 1. **Giữ nguyên test chính thức**, để mọi tỷ lệ được chấm trên cùng một bộ test.
 2. Gộp train và val chính thức thành một khối 44,175 URL.
 3. Chia lại khối này theo tỷ lệ 4:1 (80% train), 7:3 (70%) và 6:4 (60%). Phép chia **tách theo domain** (`GroupShuffleSplit`): mọi URL cùng một domain nằm cùng một phía, để model không "nhìn thấy" domain của val khi train (giống cách tác giả dataset chia, mục 2.4).
 4. Mỗi tỷ lệ lặp lại với **5 seed ngẫu nhiên**, báo cáo trung bình ± độ lệch chuẩn, để biết kết quả có ổn định không.
 
-Khác biệt quan trọng: phép chia này **ngẫu nhiên**, nên train và val thuộc cùng giai đoạn thời gian. Phép chia chính thức thì **theo thời gian** (val mới hơn train). So sánh hai cách chia giúp tách hai nguyên nhân làm điểm val thấp hơn train: overfit, và dữ liệu thay đổi theo thời gian (mục 7.4).
+Khác biệt quan trọng: phép chia này **ngẫu nhiên**, nên train và val thuộc cùng giai đoạn thời gian. Phép chia chính thức thì **theo thời gian** (val mới hơn train). So sánh hai cách chia giúp tách hai nguyên nhân làm điểm val thấp hơn train: overfit, và dữ liệu thay đổi theo thời gian (mục 8.4).
 
-### 6.4 Kiểm tra overfit
+### 7.4 Kiểm tra overfit
 **Overfit** (học thuộc) là khi model rất giỏi trên train nhưng kém trên dữ liệu chưa thấy. Dấu hiệu: **chênh lệch train − val lớn**, và chênh lệch này **giảm khi tăng regularization** (C nhỏ hơn). Đồ án kiểm tra theo hai cách:
-- Quét C từ 0.01 đến 100 và xem chênh lệch train − val thay đổi thế nào (mục 7.3).
-- So chênh lệch train − val ở phép chia ngẫu nhiên với phép chia theo thời gian (mục 7.4).
+- Quét C từ 0.01 đến 100 và xem chênh lệch train − val thay đổi thế nào (mục 8.3).
+- So chênh lệch train − val ở phép chia ngẫu nhiên với phép chia theo thời gian (mục 8.4).
 
 ---
 
-## 7. Kết quả giữa kì
+## 8. Kết quả giữa kì
 
 Mọi số liệu trong mục này được sinh tự động bởi `python -m phishing_ml.cli models` và ghi ra `outputs/MODELS.md`, `outputs/model_*.csv`.
 
-### 7.1 Hai mô hình trên bốn loại đầu vào
+### 8.1 Hai mô hình trên bốn loại đầu vào
 Siêu tham số chọn trên val: Logistic Regression C = 1; Gaussian NB `var_smoothing` = 0.1, có bỏ feature gần hằng số. Số liệu là macro-F1 (hình `outputs/figures/models_macro_f1.png`).
 
 | Đầu vào | Số chiều (LR / NB) | LR val | NB val | LR test | NB test |
@@ -566,13 +661,13 @@ Siêu tham số chọn trên val: Logistic Regression C = 1; Gaussian NB `var_sm
 | Dummy (luôn đoán phishing) | 0 | 0.440 | | 0.363 | |
 
 Rút ra:
-1. **Logistic Regression tốt hơn Gaussian NB rõ rệt trên dữ liệu gốc** (`num+tld`: val 0.796 so với 0.610). NB thua vì cả hai giả định đều bị vi phạm (mục 5.3): các feature đếm không có phân phối chuẩn, và nhiều feature trùng thông tin (`url_len` và `letter_cnt` tương quan 0.95) nên bằng chứng bị cộng nhiều lần.
+1. **Logistic Regression tốt hơn Gaussian NB rõ rệt trên dữ liệu gốc** (`num+tld`: val 0.796 so với 0.610). NB thua vì cả hai giả định đều bị vi phạm (mục 6.3): các feature đếm không có phân phối chuẩn, và nhiều feature trùng thông tin (`url_len` và `letter_cnt` tương quan 0.95) nên bằng chứng bị cộng nhiều lần.
 2. **Thêm đuôi domain (thuộc tính category) giúp cả hai mô hình:** Logistic Regression val 0.780 → 0.796, test 0.899 → 0.910; Gaussian NB val 0.539 → 0.610.
-3. **PCA làm Logistic Regression kém hẳn** (val 0.796 → 0.616), đúng như phân tích ở 4.2: PCA giữ hướng có phương sai lớn, không phải hướng tách nhãn. Với NB, PCA lại nhích lên một chút (0.610 → 0.629): các thành phần chính không tương quan với nhau, gần với giả định độc lập của NB hơn.
+3. **PCA làm Logistic Regression kém hẳn** (val 0.796 → 0.616), đúng như phân tích ở 4.3: PCA giữ hướng có phương sai lớn, không phải hướng tách nhãn. Với NB, PCA lại nhích lên một chút (0.610 → 0.629): các thành phần chính không tương quan với nhau, gần với giả định độc lập của NB hơn.
 4. **LDA nén còn 1 chiều mà gần như không mất gì** với Logistic Regression (0.796 → 0.786), và **cứu Gaussian NB** (0.610 → 0.785): chỉ còn một chiều thì không còn giả định độc lập nào để vi phạm. Trên 1 chiều, cả hai mô hình chỉ còn là **một ngưỡng** trên trục LDA, nên kết quả gần như trùng nhau (khác nhau ở 101/7,266 URL val).
 5. Mọi mô hình đều hơn hẳn dummy.
 
-### 7.2 Nhìn kỹ hơn: ma trận nhầm lẫn, ROC, xác suất
+### 8.2 Nhìn kỹ hơn: ma trận nhầm lẫn, ROC, xác suất
 Đầu vào `num+tld` (hình `outputs/figures/models_confusion_roc.png`):
 
 | Metric | LR val | NB val | LR test | NB test |
@@ -589,7 +684,7 @@ Rút ra:
 - **ROC-AUC** đo chất lượng xếp hạng, không phụ thuộc ngưỡng 0.5. Logistic Regression vẫn hơn (0.922 so với 0.762 trên val), nên khoảng cách giữa hai mô hình không chỉ do chọn ngưỡng.
 - **Phân phối xác suất** (hình `outputs/figures/models_probabilities.png`): cả hai mô hình đều cho nhiều xác suất sát 0 hoặc 1 (NB 47%, LR 49% số URL val có P < 0.05 hoặc > 0.95).
 
-### 7.3 Regularization và overfit
+### 8.3 Regularization và overfit
 Quét siêu tham số, chọn theo val (số liệu `outputs/model_regularization.csv`; macro-F1, đầu vào `num+tld`):
 
 **Logistic Regression:**
@@ -612,8 +707,8 @@ Rút ra:
 - **Với Gaussian NB, việc bỏ feature gần hằng số quan trọng hơn nhiều so với `var_smoothing`** (+0.15 so với tối đa +0.07).
 - Vậy chênh lệch +0.07 của Logistic Regression đến từ đâu? Mục 7.4 trả lời.
 
-### 7.4 Chia train:val theo 4:1, 7:3, 6:4
-Cách làm ở mục 6.3. Kết quả với đầu vào `num+tld`, macro-F1 trung bình ± độ lệch chuẩn qua 5 seed (hình `outputs/figures/models_split_ratios.png`):
+### 8.4 Chia train:val theo 4:1, 7:3, 6:4
+Cách làm ở mục 7.3. Kết quả với đầu vào `num+tld`, macro-F1 trung bình ± độ lệch chuẩn qua 5 seed (hình `outputs/figures/models_split_ratios.png`):
 
 | Tỷ lệ | Số URL train / val | LR train | LR val | LR test | NB val | NB test |
 |---|---|---|---|---|---|---|
@@ -629,16 +724,16 @@ Rút ra:
 
 Bảng đủ 2 mô hình × 4 đầu vào × 3 tỷ lệ: `outputs/MODELS.md` mục 4.
 
-### 7.5 Kết luận giữa kì
+### 8.5 Kết luận giữa kì
 1. **Logistic Regression** với 21 feature số + one-hot đuôi domain là cấu hình tốt nhất: test macro-F1 0.910, ROC-AUC 0.974.
 2. **Gaussian Naive Bayes** kém hơn vì giả định độc lập và phân phối chuẩn bị vi phạm. Hai cách giúp NB: bỏ feature gần hằng số (0.46 → 0.61 trên val) và giảm chiều bằng LDA (0.61 → 0.785).
 3. **LDA tốt hơn PCA** cho bài toán này: LDA dùng nhãn nên giữ đúng hướng tách lớp; PCA giữ hướng phương sai lớn, vốn không phải hướng phân biệt phishing.
 4. **Không có overfit đáng kể.** Khoảng cách train − val đến từ dữ liệu thay đổi theo thời gian.
-5. **Giới hạn của dữ liệu:** dữ liệu tự nhóm theo nguồn thu thập (4.4), và một phần lớn sức mạnh của feature số đến từ dấu vết `www.` (3.8, 4.1). Ví dụ C cho thấy hậu quả: Logistic Regression báo nhầm `www.shopee.vn` là phishing.
+5. **Giới hạn của dữ liệu:** dữ liệu tự nhóm theo nguồn thu thập (5), và một phần lớn sức mạnh của feature số đến từ dấu vết `www.` (3.8, 4.2). Ví dụ C cho thấy hậu quả: Logistic Regression báo nhầm `www.shopee.vn` là phishing.
 
 ---
 
-## 8. Đối chiếu với yêu cầu giữa kì
+## 9. Đối chiếu với yêu cầu giữa kì
 
 | Yêu cầu của đề | Đã làm ở đâu |
 |---|---|
@@ -647,13 +742,18 @@ Bảng đủ 2 mô hình × 4 đầu vào × 3 tỷ lệ: `outputs/MODELS.md` m�
 | Xử lý dữ liệu lỗi, thiếu, trùng | 3.1, 3.6 |
 | Thuộc tính category → one-hot | 3.5 |
 | Chuẩn hóa dữ liệu và mô tả dữ liệu sau chuẩn hóa | 3.7, 2.6 |
-| Ít nhất 2 phương pháp giảm chiều | PCA (4.2), LDA (4.3) |
-| Vẽ từng cặp thành phần chính, phương sai giải thích | 4.2: `pca_pairs.png`, `pca_explained_variance.png` |
-| Phân cụm, trực quan hóa (màu = cụm, hình dạng = nhãn) | 4.4: `cluster_scatter.png` |
+| Ít nhất 2 phương pháp giảm chiều | PCA (4.3), LDA (4.4) |
+| Tham số thống kê của dữ liệu, tương quan giữa các feature | 2.6, 4.1 |
+| Đánh giá các thành phần chính theo tham số thống kê | 4.5: `component_statistics.csv` |
+| Vẽ từng cặp thành phần chính, phương sai giải thích | 4.3: `pca_pairs.png`, `pca_explained_variance.png`; 4.4 (LDA) |
+| Quan hệ của các chiều chính với đầu ra, tương quan tuyến tính | 4.2, 4.5: `feature_correlation.png`, `features_by_label.png`, `components_vs_label.png` |
+| So sánh các phương pháp giảm chiều | 4.6 |
+| Phân cụm (K-Means, GMM), đánh giá quan hệ cụm–đầu ra bằng độ đo định lượng | 5.1, 5.2 (ARI, NMI) |
+| Trực quan hóa cụm (màu = cụm, hình dạng = nhãn) | 5.3: `cluster_scatter.png` |
 | Ít nhất 2 mô hình (sinh / phân biệt, tuyến tính / phi tuyến) | 5: Logistic Regression, Gaussian Naive Bayes |
-| So sánh dữ liệu gốc và dữ liệu đã giảm chiều | 7.1 |
-| Chia train:val theo 4:1, 7:3, 6:4 | 6.3, 7.4 |
-| Kiểm tra overfit, regularization | 6.4, 7.3, 7.4 |
+| So sánh dữ liệu gốc và dữ liệu đã giảm chiều | 8.1 |
+| Chia train:val theo 4:1, 7:3, 6:4 | 7.3, 8.4 |
+| Kiểm tra overfit, regularization | 7.4, 8.3, 8.4 |
 | Mã nguồn, hướng dẫn chạy | `src/`, mục [Cài đặt và chạy](#cài-đặt-và-chạy) |
 
 ---
@@ -724,7 +824,7 @@ Project/
 ├── src/phishing_ml/
 │   ├── cli.py                    ← lệnh chạy: run, analysis, models, experiments, fetch-external
 │   ├── features.py               ← URL → 21 feature                       (mục 3.2–3.3)
-│   ├── analysis.py               ← thống kê mô tả, chọn feature, PCA, LDA, phân cụm (mục 2.6, 3.5, 4)
+│   ├── analysis.py               ← thống kê, tương quan, chọn feature, PCA, LDA, phân cụm (mục 2.6, 3.5, 4, 5)
 │   ├── models.py                 ← Logistic Regression vs Gaussian NB, tỷ lệ chia (mục 3.5–3.7, 5–7)
 │   ├── transformers.py           ← bỏ feature gần hằng số, cụm K-Means làm feature, undersampling
 │   ├── pipeline.py               ← nối mọi bước; benchmark ban đầu       (Phụ lục A.1–A.2)
@@ -756,7 +856,7 @@ Project/
 | 3 | `run_quick`, `run_final_test` | Benchmark ban đầu (A.1) | `quick_val_*.csv`, `classification_metrics.csv`, `test_by_*.csv` |
 | 4 | `run_external` | Dữ liệu ngoài (A.2) | `external_metrics.csv` |
 | 5 | `run_pca_cluster`, `run_figures`, `write_reports` | PCA, phân cụm, hình và báo cáo của benchmark ban đầu | `pca_results.csv`, `clustering_results.csv`, `DECISION.md`, `QUICK_RESULTS.md` |
-| 6 | `run_data_analysis` → `analysis.py` | **Giữa kì:** mô tả và phân tích dữ liệu (2.6, 4). Bỏ qua khi `--mode quick` | `DATA_ANALYSIS.md`, `data_description.csv`, `feature_*.csv`, `pca_*.csv`, `lda_coefficients.csv`, `clustering_*.csv` |
+| 6 | `run_data_analysis` → `analysis.py` | **Giữa kì:** mô tả, phân tích dữ liệu, phân cụm (2.6, 4, 5). Bỏ qua khi `--mode quick` | `DATA_ANALYSIS.md`, `data_description.csv`, `feature_*.csv`, `pca_*.csv`, `lda_coefficients.csv`, `component_statistics.csv`, `clustering_*.csv` |
 | 7 | `run_model_comparison` → `models.py` | **Giữa kì:** hai mô hình, tỷ lệ chia (5–7). Bỏ qua khi `--mode quick` | `MODELS.md`, `model_comparison.csv`, `model_regularization.csv`, `model_split_ratios*.csv` |
 | 8 | `run_supplementary` → `experiments.py` | Các cách xử lý khác (A.3–A.4). Bỏ qua khi `--mode quick` | `EXPERIMENTS.md` và các CSV, hình đi kèm |
 
@@ -778,8 +878,8 @@ pip install -e ".[dev]"
 
 **Chạy phần giữa kì:**
 ```bash
-python -m phishing_ml.cli analysis           # mô tả và phân tích dữ liệu (mục 2.6, 4), ≈2 phút
-python -m phishing_ml.cli models             # Logistic Regression vs Gaussian NB, 3 tỷ lệ chia (mục 5–7), ≈1 phút
+python -m phishing_ml.cli analysis           # mô tả, phân tích dữ liệu, phân cụm (mục 2.6, 4, 5), ≈2 phút
+python -m phishing_ml.cli models             # Logistic Regression vs Gaussian NB, 3 tỷ lệ chia (mục 6–7), ≈1 phút
 ```
 
 **Chạy mọi thứ, kể cả phụ lục:**
@@ -798,9 +898,9 @@ Kết quả ghi đè vào `outputs/`. Seed cố định (42), nên chạy lại 
 
 | Muốn biết | Đọc |
 |---|---|
-| Giữa kì: mô tả và phân tích dữ liệu (thống kê, đuôi domain, chọn feature, PCA, LDA, phân cụm) | `outputs/DATA_ANALYSIS.md` |
+| Giữa kì: mô tả và phân tích dữ liệu (thống kê, tương quan, đuôi domain, chọn feature, PCA, LDA, phân cụm) | `outputs/DATA_ANALYSIS.md` |
 | Giữa kì: Logistic Regression vs Gaussian Naive Bayes, regularization, tỷ lệ chia | `outputs/MODELS.md` |
-| Hình giữa kì, nên xem trước | `outputs/figures/`: `pca_pairs.png`, `lda_projection.png`, `cluster_scatter.png`, `models_macro_f1.png`, `models_confusion_roc.png`, `models_split_ratios.png` |
+| Hình giữa kì, nên xem trước | `outputs/figures/`: `feature_correlation.png`, `features_by_label.png`, `pca_pairs.png`, `components_vs_label.png`, `lda_projection.png`, `cluster_scatter.png`, `models_macro_f1.png`, `models_confusion_roc.png`, `models_split_ratios.png` |
 | Benchmark ban đầu, phân tích theo nguồn và tier | `outputs/DECISION.md`, `outputs/QUICK_RESULTS.md`, `outputs/test_by_*.csv` |
 | Các cách xử lý khác, `www.`, leave-one-source-out | `outputs/EXPERIMENTS.md` |
 | Dataset được xây dựng thế nào, nhiễu nhãn ra sao | `data/phishvn/README.md`, `data/phishvn/docs/datasheet.md` |
@@ -812,7 +912,7 @@ Kết quả ghi đè vào `outputs/`. Seed cố định (42), nên chạy lại 
 
 **Accuracy 91% có thấp không?** Không, đó là con số trung thực: chia theo thời gian, không trùng domain, đã bỏ `is_https`. Dataset UCI PhiUSIIL cho 100%, nhưng con số đó đến từ leakage, và ra dữ liệu thật chỉ còn 50% (xem `archive/phiusiil/`).
 
-**Vì sao điểm val thấp hơn test?** Ba tập được thu thập ở ba giai đoạn khác nhau (mục 2.4) và có tỷ lệ nhãn khác nhau: val 78.5% phishing, test 57% (mục 2.6). Chỗ khác biệt nằm ở lớp benign: Logistic Regression cho qua đúng 58% URL benign trên val nhưng 83% trên test (mục 7.2). Vì vậy so sánh mô hình phải dựa trên cùng một tập, không so điểm val với điểm test.
+**Vì sao điểm val thấp hơn test?** Ba tập được thu thập ở ba giai đoạn khác nhau (mục 2.4) và có tỷ lệ nhãn khác nhau: val 78.5% phishing, test 57% (mục 2.6). Chỗ khác biệt nằm ở lớp benign: Logistic Regression cho qua đúng 58% URL benign trên val nhưng 83% trên test (mục 8.2). Vì vậy so sánh mô hình phải dựa trên cùng một tập, không so điểm val với điểm test.
 
 **Muốn thêm mô hình vào phần so sánh?** Thêm một nhánh trong `make_model()` ở `src/phishing_ml/models.py`, rồi thêm tên mô hình vào vòng lặp của `run_comparison()`. Luôn chọn siêu tham số trên val.
 

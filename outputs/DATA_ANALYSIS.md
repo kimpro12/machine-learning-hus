@@ -184,7 +184,78 @@ Dữ liệu: `lda_coefficients.csv`.
 
 ---
 
-## A4. Phân cụm (K-Means, GMM)
+## A4. Quan hệ giữa dữ liệu và đầu ra (nhãn)
+
+### A4.1 Tương quan giữa các feature
+Ma trận tương quan Pearson giữa 21 feature (sau `log1p + StandardScaler`, hình `figures/feature_correlation.png` bên trái). Các cặp tương quan mạnh nhất:
+
+| feature_a | feature_b | r |
+|---|---|---|
+| letter_ratio | digit_ratio | -0.96 |
+| digit_cnt | digit_ratio | +0.95 |
+| url_len | letter_cnt | +0.93 |
+| subdom_cnt | dot_cnt | +0.90 |
+| special_cnt | dot_cnt | +0.90 |
+| digit_cnt | letter_ratio | -0.88 |
+| qm_cnt | query_len | +0.88 |
+| eq_cnt | query_len | +0.85 |
+
+Nhiều feature mang thông tin trùng nhau (ví dụ độ dài URL và số chữ cái). Đây là lý do PCA gộp được nhiều chiều, và là một giả định bị vi phạm của Naive Bayes (các feature độc lập).
+
+### A4.2 Tương quan tuyến tính của từng feature với nhãn
+`r_label`: hệ số tương quan **Pearson** giữa feature (đã chuẩn hóa) và nhãn (0 = benign, 1 = phishing), đo quan hệ **tuyến tính**. `rho_label`: hệ số **Spearman**, tính trên thứ hạng nên ít bị giá trị ngoại lai kéo lệch và bắt được quan hệ đơn điệu (tăng/giảm đều) dù không tuyến tính. Giá trị > 0: feature càng lớn càng nghiêng về phishing. |r| nhỏ không có nghĩa feature vô dụng (so với MI ở A1).
+
+| feature | r_label | rho_label | median_benign | median_phishing | mean_benign | mean_phishing |
+|---|---|---|---|---|---|---|
+| digit_cnt | +0.38 | +0.39 | 0 | 0 | 0.127 | 1.338 |
+| tld_len | -0.35 | -0.24 | 4 | 3 | 4.255 | 3.105 |
+| digit_ratio | +0.34 | +0.38 | 0 | 0 | 0.010 | 0.101 |
+| letter_ratio | -0.30 | -0.26 | 0.879 | 0.833 | 0.874 | 0.787 |
+| letter_cnt | -0.21 | -0.20 | 14 | 12 | 15.421 | 12.423 |
+| dot_cnt | -0.20 | -0.14 | 2 | 2 | 1.950 | 1.529 |
+| special_cnt | -0.14 | -0.11 | 2 | 2 | 2.043 | 1.687 |
+| url_len | -0.12 | -0.10 | 16 | 14 | 17.591 | 15.447 |
+| dom_len | -0.08 | -0.13 | 14 | 12 | 13.557 | 12.900 |
+| subdom_cnt | +0.08 | +0.09 | 0 | 1 | 0.459 | 0.516 |
+| dash_cnt | +0.06 | +0.06 | 0 | 0 | 0.089 | 0.141 |
+| spec_ratio | -0.05 | -0.06 | 0.118 | 0.111 | 0.116 | 0.112 |
+| slash_cnt | +0.03 | +0.04 | 0 | 0 | 0.003 | 0.013 |
+| path_len | +0.03 | +0.03 | 0 | 0 | 0.012 | 0.086 |
+| qm_cnt | +0.02 | +0.02 | 0 | 0 | 0.000 | 0.001 |
+| eq_cnt | +0.02 | +0.02 | 0 | 0 | 0.000 | 0.002 |
+| query_len | +0.02 | +0.02 | 0 | 0 | 0.000 | 0.037 |
+| under_cnt | +0.01 | +0.01 | 0 | 0 | 0.000 | 0.001 |
+| entropy | +0.01 | -0.02 | 3.32 | 3.28 | 3.275 | 3.281 |
+| amp_cnt | +0.01 | +0.01 | 0 | 0 | 0.000 | 0.000 |
+| is_ip | +0.00 | +0.00 | 0 | 0 | 0.000 | 0.000 |
+
+- Tương quan tuyến tính mạnh nhất: `digit_cnt` (+0.38), `tld_len` (-0.35), `digit_ratio` (+0.34), `letter_ratio` (-0.30). Không feature nào có |r| vượt 0.38: **không một feature đơn lẻ nào tách được hai lớp**, cần kết hợp nhiều feature.
+- `subdom_cnt` rất quan trọng ở A1 nhưng r chỉ +0.08: quan hệ của nó với nhãn **không tuyến tính** (đúng 1 subdomain, đa số là `www.`, thì nghiêng mạnh về phishing; từ 2 subdomain trở lên lại nghiêng về benign). Tương quan tuyến tính không bắt được kiểu quan hệ này, còn MI thì bắt được.
+- Phân phối theo nhãn của 8 feature chính: `figures/features_by_label.png`.
+
+### A4.3 Thống kê các thành phần chính (PCA) và trục LDA, quan hệ với nhãn
+Mỗi thành phần là một "chiều dữ liệu chính" mới. Thống kê trên train (`var_share`: tỷ lệ phương sai của 21 feature chuẩn hóa mà thành phần giữ được; `r_label` / `rho_label`: tương quan Pearson / Spearman với nhãn trên train; `single_train_auc` / `single_val_auc`: AUC khi chỉ dùng thành phần đó để xếp hạng URL, trên train / val):
+
+| component | var_share | mean | std | min | max | skew | kurtosis | mean_benign | mean_phishing | r_label | rho_label | single_train_auc | single_val_auc |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| PC1 | 27.4% | +0.00 | 2.34 | -7.3 | +45.8 | +1.5 | 21 | +0.76 | -0.32 | -0.21 | -0.19 | 0.622 | 0.584 |
+| PC2 | 20.8% | -0.00 | 2.04 | -2.0 | +121.1 | +35.3 | 1823 | -0.50 | +0.21 | +0.16 | +0.35 | 0.718 | 0.597 |
+| PC3 | 15.1% | +0.00 | 1.74 | -29.1 | +6.0 | -0.7 | 10 | -0.28 | +0.12 | +0.10 | +0.09 | 0.559 | 0.704 |
+| PC4 | 9.8% | +0.00 | 1.40 | -12.5 | +8.3 | -0.1 | 1 | -0.53 | +0.22 | +0.24 | +0.25 | 0.660 | 0.640 |
+| PC5 | 7.2% | -0.00 | 1.20 | -30.7 | +30.7 | +9.0 | 251 | -0.15 | +0.06 | +0.08 | +0.06 | 0.540 | 0.579 |
+| LDA1 | 0.3% | -0.00 | 1.40 | -6.5 | +4.4 | -1.1 | 1 | -1.50 | +0.64 | +0.70 | +0.67 | 0.926 | 0.885 |
+
+Đọc bảng:
+- Các PC có trung bình 0 (do chuẩn hóa) và độ lệch chuẩn giảm dần (PC1 giữ nhiều phương sai nhất). Độ lệch (skew) và độ nhọn (kurtosis) lớn cho thấy phân phối rất lệch, có đuôi dài: vài URL bất thường nằm rất xa phần còn lại.
+- Trong PC1..PC5, thành phần liên quan tới nhãn nhiều nhất **trên train** là **PC2** (AUC 0.72, Spearman |ρ| lớn nhất 0.35 ở PC2); **trên val** là **PC3** (AUC 0.70). Không phải PC1 trong cả hai trường hợp. Mọi PC đều chỉ có tương quan **yếu** với nhãn (|r| ≤ 0.24, |ρ| ≤ 0.35). PC hữu ích nhất thay đổi giữa train và val: val được thu thập ở giai đoạn sau, nên các hướng biến thiên lớn của dữ liệu không gắn ổn định với nhãn.
+- Trục LDA có |r| = **0.70** và |ρ| = 0.67, cao hơn hẳn mọi PC: LDA được tối ưu để tách nhãn nên có **tương quan tuyến tính rõ rệt** với đầu ra. Đổi lại, trục LDA chỉ giữ 0.3% phương sai của dữ liệu: **giữ phương sai (PCA) và tách nhãn (LDA) là hai mục tiêu khác nhau**.
+- Hình `figures/components_vs_label.png`: phân phối PC1..PC5 và trục LDA theo nhãn. Hai màu chồng lên nhau càng ít thì thành phần đó càng có quan hệ với nhãn.
+
+Dữ liệu: `feature_correlation.csv`, `feature_label_correlation.csv`, `component_statistics.csv`.
+
+---
+
+## A5. Phân cụm (K-Means, GMM)
 
 **Làm gì:** gom URL thành k nhóm mà **không dùng nhãn**, với k = 2..10, bằng hai thuật toán:
 - **K-Means:** mỗi cụm có một tâm; mỗi URL thuộc về tâm gần nhất. Lặp lại cho tới khi tâm không đổi.
@@ -198,7 +269,7 @@ Cách chọn k (không cần nhãn):
 
 Cách đối chiếu với nhãn (chỉ để đánh giá, không dùng khi phân cụm): **ARI** (Adjusted Rand Index, 0 = như ngẫu nhiên, 1 = khớp hoàn toàn) và **NMI** (Normalized Mutual Information, 0..1). Đối chiếu với **cả nhãn lẫn họ nguồn** dữ liệu.
 
-### A4.1 Chọn k
+### A5.1 Chọn k
 | k | inertia | silhouette | davies_bouldin | calinski_harabasz | ari_label | ari_source | nmi_label | nmi_source |
 |---|---|---|---|---|---|---|---|---|
 | 2 | 609,061 | 0.255 | 1.612 | 7,824 | 0.022 | 0.060 | 0.010 | 0.095 |
@@ -228,7 +299,7 @@ GMM (ma trận hiệp phương sai đầy đủ):
 - Silhouette cao nhất ở **k=10** (0.325); GMM có BIC thấp nhất ở **k=10**.
 - **Cụm khớp với nguồn nhiều hơn khớp với nhãn ở 9/9 giá trị k** (ARI vs nguồn so với ARI vs nhãn, K-Means). Cấu trúc tự nhiên của dữ liệu chủ yếu phản ánh **URL đến từ danh sách nào**. Đây là cùng hiện tượng phụ thuộc nguồn đo được ở `EXPERIMENTS.md`.
 
-### A4.2 Hồ sơ từng cụm (K-Means, k=6)
+### A5.2 Hồ sơ từng cụm (K-Means, k=6)
 k được chọn là k có silhouette cao nhất trong khoảng 4..8, đủ chi tiết để diễn giải. Cột "Mô tả tự động" được sinh từ trung vị và tỷ lệ của cụm so với toàn bộ train.
 
 | Cụm | Số URL (tỷ lệ) | % phishing | Nguồn chính (tỷ lệ) | `www.` | .vn | Mô tả tự động |
@@ -244,8 +315,8 @@ k được chọn là k có silhouette cao nhất trong khoảng 4..8, đủ chi
 - Trong 3 cụm chiếm ≥ 1% dữ liệu: **1 cụm gần như thuần một nhãn** (>95% hoặc <5% phishing), **1 cụm có hơn 80% URL từ cùng một họ nguồn**. Ngoài ra có 3 cụm tí hon (134 URL, chủ yếu từ openphish): K-Means tách riêng các URL ngoại lai này; xem cột mô tả trong bảng.
 - Trung vị chi tiết từng feature theo cụm: `cluster_profiles.csv`.
 
-### A4.3 Trực quan hóa cụm
-Hình `figures/cluster_scatter.png` vẽ train lên mặt phẳng PC1–PC2: **màu = cụm** (K-Means bên trái, GMM bên phải, cùng k=6), **hình dạng điểm = nhãn** (tròn = benign, chữ x = phishing). Trong cùng một màu có cả hai hình dạng: cụm không trùng với nhãn, đúng như ARI thấp ở A4.1.
+### A5.3 Trực quan hóa cụm
+Hình `figures/cluster_scatter.png` vẽ train lên mặt phẳng PC1–PC2: **màu = cụm** (K-Means bên trái, GMM bên phải, cùng k=6), **hình dạng điểm = nhãn** (tròn = benign, chữ x = phishing). Trong cùng một màu có cả hai hình dạng: cụm không trùng với nhãn, đúng như ARI thấp ở A5.1.
 
 Hình: `figures/clustering_selection.png`, `figures/cluster_profiles.png`, `figures/cluster_scatter.png`. Dữ liệu: `clustering_selection.csv`, `cluster_profiles.csv`.
 
