@@ -1,27 +1,42 @@
 # Phát hiện URL phishing bằng Học máy (dataset PhishVN)
 
-Đồ án môn Học máy. Câu hỏi của đồ án: **chỉ nhìn vào chuỗi URL, máy có đoán được một đường link là lừa đảo (phishing) hay không?** Đồ án trả lời bằng ba nhóm kỹ thuật được dạy trong môn: **phân loại** (Logistic Regression, Random Forest, Linear SVM), **giảm chiều** (PCA) và **phân cụm** (K-Means, GMM).
+Đồ án môn Học máy. Câu hỏi của đồ án: **chỉ nhìn vào chuỗi URL, máy có đoán được một đường link là lừa đảo (phishing) hay không?**
 
-README này viết cho người **chưa biết gì về repo**. Đọc từ trên xuống, bạn sẽ hiểu dữ liệu trông thế nào, mỗi bước xử lý làm gì và tại sao, model hoạt động ra sao, và nên tin con số nào. Các URL ví dụ ở [mục 2.5](#25-bộ-ví-dụ-dùng-xuyên-suốt-readme) được dùng lại ở mọi bước.
+README chia hai phần theo hai mốc nộp bài:
+- **Phần I. Giữa kì** (đã xong): mô tả và tiền xử lý dữ liệu, giảm chiều (PCA, LDA), trực quan hóa, phân cụm (K-Means, GMM), và hai mô hình phân loại: **Logistic Regression** và **Gaussian Naive Bayes**.
+- **Phần II. Cuối kì** (sẽ bổ sung).
 
-> ⚠️ Đây là bài tập nghiên cứu, **không phải công cụ chặn phishing để dùng thật**. Model chưa được kiểm chứng ngoài đời thực (xem [mục 7](#7-kết-quả)).
+README viết cho người **chưa biết gì về repo**. Đọc từ trên xuống, bạn sẽ hiểu dữ liệu trông thế nào, mỗi bước xử lý làm gì và tại sao, model hoạt động ra sao, và nên tin con số nào. Ba URL ví dụ ở mục 2.5 được dùng lại ở mọi bước.
+
+> ⚠️ Đây là bài tập nghiên cứu, **không phải công cụ chặn phishing để dùng thật**. Model chưa được kiểm chứng ngoài đời thực (xem Phụ lục A.2).
 
 ---
 
 ## Mục lục
+
+**[Phần I. Giữa kì](#phần-i-giữa-kì)**
 1. [Bài toán](#1-bài-toán)
 2. [Dữ liệu](#2-dữ-liệu)
-3. [Xử lý dữ liệu](#3-xử-lý-dữ-liệu-từng-bước)
-4. [Phân tích dữ liệu: chọn feature, PCA, LDA, phân cụm](#4-phân-tích-dữ-liệu-chọn-feature-pca-lda-phân-cụm)
-5. [Mô hình](#5-mô-hình)
+3. [Tiền xử lý dữ liệu](#3-tiền-xử-lý-dữ-liệu-từng-bước)
+4. [Phân tích dữ liệu, giảm chiều và trực quan hóa](#4-phân-tích-dữ-liệu-giảm-chiều-và-trực-quan-hóa)
+5. [Hai mô hình: Logistic Regression và Gaussian Naive Bayes](#5-hai-mô-hình-logistic-regression-và-gaussian-naive-bayes)
 6. [Đánh giá thế nào cho đúng](#6-đánh-giá-thế-nào-cho-đúng)
-7. [Kết quả](#7-kết-quả)
-8. [Cấu trúc repo và bản đồ code](#8-cấu-trúc-repo-và-bản-đồ-code)
-9. [Cài đặt và chạy](#9-cài-đặt-và-chạy)
-10. [Đọc tiếp ở đâu](#10-đọc-tiếp-ở-đâu)
-11. [Câu hỏi thường gặp](#11-câu-hỏi-thường-gặp)
+7. [Kết quả giữa kì](#7-kết-quả-giữa-kì)
+8. [Đối chiếu với yêu cầu giữa kì](#8-đối-chiếu-với-yêu-cầu-giữa-kì)
+
+**[Phần II. Cuối kì](#phần-ii-cuối-kì)**
+
+**Thông tin chung**
+- [Phụ lục A. Các thí nghiệm làm thêm](#phụ-lục-a-các-thí-nghiệm-làm-thêm)
+- [Cấu trúc repo và bản đồ code](#cấu-trúc-repo-và-bản-đồ-code)
+- [Cài đặt và chạy](#cài-đặt-và-chạy)
+- [Đọc tiếp ở đâu](#đọc-tiếp-ở-đâu)
+- [Câu hỏi thường gặp](#câu-hỏi-thường-gặp)
+- [Nguồn dữ liệu](#nguồn-dữ-liệu)
 
 ---
+
+# Phần I. Giữa kì
 
 ## 1. Bài toán
 
@@ -37,6 +52,12 @@ README này viết cho người **chưa biết gì về repo**. Đọc từ trê
 
 Tại sao chỉ dùng URL mà không mở trang web ra xem? Vì URL có sẵn ngay lập tức, không cần truy cập trang lừa đảo (vừa nguy hiểm vừa chậm), và trang phishing thường bị gỡ chỉ sau vài giờ.
 
+Lộ trình phần giữa kì:
+
+```text
+Dữ liệu (2) ──► Tiền xử lý (3) ──► Phân tích, giảm chiều, phân cụm (4) ──► 2 mô hình (5) ──► Đánh giá (6) ──► Kết quả (7)
+```
+
 ---
 
 ## 2. Dữ liệu
@@ -51,7 +72,7 @@ Tại sao chỉ dùng URL mà không mở trang web ra xem? Vì URL có sẵn ng
 | Benign (`label=0`) | 16,410 (31%) |
 | Giá trị bị thiếu trong 21 feature | 0 |
 
-Dữ liệu **lệch lớp**: phishing nhiều gấp đôi benign. Điều này ảnh hưởng tới việc chọn metric (xem [6.2](#62-các-metric-và-ví-dụ-về-nghịch-lý-accuracy)).
+Dữ liệu **lệch lớp**: phishing nhiều gấp đôi benign. Điều này ảnh hưởng tới việc chọn metric (mục 6.2).
 
 ### 2.2 URL đến từ đâu (rất quan trọng, sẽ quay lại nhiều lần)
 
@@ -63,24 +84,22 @@ Dữ liệu **lệch lớp**: phishing nhiều gấp đôi benign. Điều này 
 | `tinnhiem_org`, `tinnhiem_web` | Danh sách tổ chức, website được NCSC xác nhận tin cậy | benign | ≈7,900 |
 | `tranco`, `tranco_vn` | Các website phổ biến nhất thế giới / ở Việt Nam (bảng xếp hạng Tranco) | benign | ≈8,500 |
 
-Để ý: **mỗi nguồn chỉ chứa đúng một loại nhãn**. Nếu model học được "URL này trông giống nguồn nào", nó sẽ đoán đúng nhãn mà không cần hiểu phishing là gì. Đây là cái bẫy chính của dataset; [mục 3.8](#38-chuẩn-hóa-bỏ-www-phát-hiện-quan-trọng-nhất) và [6.5](#65-kiểm-tra-model-có-học-vẹt-nguồn-không-leave-one-source-out) sẽ đo nó.
+Để ý: **mỗi nguồn chỉ chứa đúng một loại nhãn**. Nếu model học được "URL này trông giống nguồn nào", nó sẽ đoán đúng nhãn mà không cần hiểu phishing là gì. Đây là cái bẫy chính của dataset; mục 3.8 và 4.4 sẽ cho thấy nó.
 
 ### 2.3 Độ tin cậy của nhãn (tier)
 Mỗi URL có một mức tin cậy:
 - **gold** (9,593) và **silver** (9,404): đã được NCSC xác nhận, hoặc là benign từ danh sách tuyển chọn.
 - **bronze** (34,119): toàn bộ là phishing do cộng đồng báo cáo (chongluadao, openphish), chưa được xác minh.
 
-Tác giả dataset kiểm tra lại bằng tay và ước tính khoảng **12% URL phishing có thể bị gán nhãn sai** (chủ yếu ở bronze), và 4% URL benign đáng ngờ. Vì vậy đồ án chạy trên hai tập:
-- **`FULL`**: mọi tier. Đây là kết quả chính.
-- **`GOLDSILVER`**: chỉ tier gold và silver, dùng để nghiên cứu ảnh hưởng của nhiễu nhãn.
+Tác giả dataset kiểm tra lại bằng tay và ước tính khoảng **12% URL phishing có thể bị gán nhãn sai** (chủ yếu ở bronze), và 4% URL benign đáng ngờ. Phần giữa kì dùng **toàn bộ dữ liệu** (mọi tier).
 
-### 2.4 Hai file dữ liệu và các cột
+### 2.4 Hai file dữ liệu, các cột và cách chia
 Bản phát hành có hai file CSV quan trọng (đặt trong `data/phishvn/data/`):
 
 | File | Nội dung | Dùng để |
 |---|---|---|
 | `vn_compphish.csv` | URL + **21 feature số** đã tính sẵn + `is_https` + `label` + `split` + `tier` | Train model |
-| `dataset_url.csv` | URL + metadata: `source`, `scenario` (giả mạo ngân hàng, cơ quan nhà nước…), ngày thu thập, … | Phân tích lỗi theo nguồn và loại giả mạo. **Không đưa vào model** |
+| `dataset_url.csv` | URL + metadata: `source`, `scenario` (giả mạo ngân hàng, cơ quan nhà nước…), ngày thu thập, … | Phân tích theo nguồn. **Không đưa vào model** |
 
 Dữ liệu đã được tác giả **chia sẵn** thành train / val / test (cột `split`):
 
@@ -88,11 +107,13 @@ Dữ liệu đã được tác giả **chia sẵn** thành train / val / test (c
 |---|---|---|---|---|
 | train | 25,905 | 11,004 | 36,909 | Học tham số model |
 | val | 5,705 | 1,561 | 7,266 | Chọn model và siêu tham số |
-| test | 5,096 | 3,845 | 8,941 | Chấm điểm cuối cùng, **mở một lần** |
+| test | 5,096 | 3,845 | 8,941 | Chấm điểm cuối cùng |
 
 Cách chia này có hai tính chất quan trọng:
 - **Chia theo nhóm domain.** Mọi URL cùng một domain (ví dụ `abc.com/a` và `abc.com/b`) nằm chung một split. Nếu không, model chỉ cần nhớ tên domain là đoán đúng trên test.
 - **Chia theo thời gian.** Train là phishing cũ nhất, test là phishing mới nhất. Điều này mô phỏng thực tế: model học từ quá khứ và phải đoán các chiêu lừa mới.
+
+Đề bài yêu cầu thử thêm các tỷ lệ train:val 4:1, 7:3, 6:4. Cách làm ở mục 6.3, kết quả ở mục 7.4.
 
 ### 2.5 Bộ ví dụ dùng xuyên suốt README
 Ba ví dụ sau xuất hiện ở mọi bước. Các con số đi kèm được tính bằng chính code trong repo.
@@ -103,14 +124,7 @@ Ba ví dụ sau xuất hiện ở mọi bước. Các con số đi kèm được
 | **B** | `https://dichvucong.gov.vn/p/home/dvc-trang-chu.html` | Benign (Cổng dịch vụ công quốc gia) |
 | **C** | `https://www.shopee.vn` và `https://shopee.vn` | Benign (cùng một trang thật, có và không có `www.`) |
 
-### 2.6 Dữ liệu ngoài (chỉ để kiểm tra, không dùng để train)
-Đạt điểm cao trên test của chính PhishVN chưa chứng minh model dùng được ở nơi khác. Vì vậy đồ án thử model đã train xong trên hai bộ dữ liệu **hoàn toàn độc lập**:
-- **Hassan**: 340,000 URL quốc tế, 50% phishing / 50% hợp lệ (năm 2023).
-- **JPCERT**: 14,775 URL phishing do CERT Nhật Bản xác minh, nửa đầu 2025. Bộ này chỉ có phishing nên chỉ đo được recall.
-
-Model không bao giờ được train hay tinh chỉnh trên hai bộ này.
-
-### 2.7 Thống kê mô tả
+### 2.6 Thống kê mô tả
 **Số mẫu và tỷ lệ nhãn theo từng tập:**
 
 | Tập | Benign | Phishing | Tổng | % phishing |
@@ -119,9 +133,9 @@ Model không bao giờ được train hay tinh chỉnh trên hai bộ này.
 | val | 1,561 | 5,705 | 7,266 | 78.5% |
 | test | 3,845 | 5,096 | 8,941 | 57.0% |
 
-Tỷ lệ phishing khác nhau giữa ba tập vì dữ liệu được chia **theo thời gian** (mục 6.1): nguồn dữ liệu và kiểu lừa đảo thay đổi theo từng giai đoạn.
+Tỷ lệ phishing khác nhau giữa ba tập vì dữ liệu được chia **theo thời gian**: nguồn dữ liệu và kiểu lừa đảo thay đổi theo từng giai đoạn.
 
-**Thống kê một số feature trên train** (trước và sau chuẩn hóa `log1p` + `StandardScaler`, xem 3.6 và mục 4). Ý nghĩa từng feature ở mục 3.3; bảng đủ 21 feature ở `outputs/DATA_ANALYSIS.md` mục A0.2.
+**Thống kê một số feature trên train**, trước và sau chuẩn hóa `log1p` + `StandardScaler` (mục 3.7). Ý nghĩa từng feature ở mục 3.3; bảng đủ 21 feature ở `outputs/DATA_ANALYSIS.md` mục A0.2.
 
 | Feature | Trung bình | Độ lệch chuẩn | Min | Trung vị | Max | % bằng 0 | Min / max sau chuẩn hóa |
 |---|---|---|---|---|---|---|---|
@@ -131,25 +145,31 @@ Tỷ lệ phishing khác nhau giữa ba tập vì dữ liệu được chia **th
 | `query_len` | 0.03 | 1.42 | 0 | 0 | 116 | 99.9% | −0.0 / +56.3 |
 | `entropy` | 3.28 | 0.34 | 1.46 | 3.31 | 5.11 | 0% | −6.8 / +4.4 |
 
-Đọc bảng: đa số URL chỉ là domain trần, rất ngắn (trung vị 15 ký tự). Nhiều feature đếm gần như luôn bằng 0, ví dụ `query_len` bằng 0 ở 99.9% URL, nhưng vẫn có URL dài tới 116 ký tự tham số: sau chuẩn hóa, giá trị đó cách trung bình tới 56 độ lệch chuẩn. Những feature "gần như hằng số" này gây rắc rối lớn cho Gaussian Naive Bayes (mục 5.6).
+Đọc bảng:
+- Đa số URL chỉ là domain trần, rất ngắn (trung vị 15 ký tự).
+- Nhiều feature đếm gần như luôn bằng 0. Ví dụ `query_len` bằng 0 ở 99.9% URL, nhưng vẫn có URL dài tới 116 ký tự tham số: sau chuẩn hóa, giá trị đó cách trung bình tới 56 độ lệch chuẩn. Những feature "gần như hằng số" này gây rắc rối lớn cho Gaussian Naive Bayes (mục 5.3).
+
+Thống kê cho thuộc tính dạng category (đuôi domain) ở mục 3.5.
 
 ---
 
-## 3. Xử lý dữ liệu (từng bước)
+## 3. Tiền xử lý dữ liệu (từng bước)
 
-Luồng xử lý tổng quát:
+Luồng xử lý của phần giữa kì:
 
 ```text
-URL thô ──► kiểm tra dữ liệu ──► bỏ "http(s)://" ──► trích 21 feature số ──► bỏ cột gây leakage
-        ──► điền giá trị thiếu ──► chuẩn hóa (StandardScaler) ──► model
+URL thô ──► kiểm tra dữ liệu ──► bỏ "http(s)://" ──┬─► 21 feature số ──► điền thiếu ──► log1p ──► StandardScaler ──┐
+                                                   └─► đuôi domain ──► one-hot (20 đuôi + "khác") ─────────────────┴─► (PCA / LDA) ──► model
 ```
 
-Mỗi bước dưới đây trả lời ba câu: **làm gì**, **tại sao**, và **ví dụ**. Sau khi có 21 feature, [mục 4](#4-phân-tích-dữ-liệu-chọn-feature-pca-lda-phân-cụm) phân tích kỹ chính các feature này (chọn feature, PCA, LDA, phân cụm).
+Mỗi bước dưới đây trả lời ba câu: **làm gì**, **tại sao**, và **ví dụ**.
+
+> **Quy tắc "chỉ fit trên train":** mọi con số mà bước xử lý cần học (median, trung bình, độ lệch chuẩn, danh sách đuôi domain, trục PCA/LDA) đều **chỉ được tính trên tập train**, rồi áp nguyên cho val và test. Nếu tính trên toàn bộ dữ liệu, thông tin của test đã lọt vào lúc huấn luyện. Repo bọc mọi bước và model trong một `sklearn.Pipeline` để quy tắc này luôn được giữ, và có test tự động kiểm tra (`tests/`).
 
 ### 3.1 Kiểm tra dữ liệu (audit)
 - **Làm gì:** đếm URL trùng lặp, kiểm tra không domain nào xuất hiện ở hai split, kiểm tra giá trị thiếu, so sánh từng cột giữa hai nhãn.
 - **Tại sao:** nếu cùng một URL nằm ở cả train lẫn test, model "nhìn thấy đáp án" và điểm số bị thổi phồng.
-- **Kết quả:** 0 URL trùng, 0 domain trùng giữa các split, 0 giá trị thiếu. Có một cột bất thường là `is_https` (xem bước 3.2).
+- **Kết quả:** 0 URL trùng, 0 domain trùng giữa các split, 0 giá trị thiếu. Có một cột bất thường là `is_https` (bước 3.2).
 - Code: `run_audit()` trong `pipeline.py`. Kết quả: `outputs/feature_audit.csv`.
 
 ### 3.2 Bỏ scheme `http://` / `https://` và loại cột `is_https`
@@ -185,60 +205,13 @@ Có thể thấy A và B **gần như dài bằng nhau**. Khác biệt nằm ở
 
 ### 3.4 Loại các cột có thể gây leakage
 - **Làm gì:** không đưa vào model các cột `source`, `tier`, `scenario`, ngày thu thập, ID.
-- **Tại sao:** **leakage** (rò rỉ nhãn) là khi model được xem một thông tin mà lúc dùng thật sẽ không có, hoặc thông tin đó gần như chính là đáp án. Ví dụ `source = chongluadao` thì 100% là phishing ([2.2](#22-url-đến-từ-đâu-rất-quan-trọng-sẽ-quay-lại-nhiều-lần)), nên đưa cột này vào thì accuracy gần 100% nhưng vô nghĩa. Khi gặp một URL mới ngoài đời, ta không biết nó "đến từ danh sách nào".
+- **Tại sao:** **leakage** (rò rỉ nhãn) là khi model được xem một thông tin mà lúc dùng thật sẽ không có, hoặc thông tin đó gần như chính là đáp án. Ví dụ `source = chongluadao` thì 100% là phishing (mục 2.2), nên đưa cột này vào thì accuracy gần 100% nhưng vô nghĩa. Khi gặp một URL mới ngoài đời, ta không biết nó "đến từ danh sách nào".
 - Danh sách cột được dùng và bị loại (kèm lý do) nằm ở `outputs/feature_audit.csv`.
 
-### 3.5 Điền giá trị thiếu (median imputation)
-- **Làm gì:** nếu một feature bị thiếu thì điền bằng **trung vị** (median) của cột đó trên tập train.
-- **Tại sao:** đa số model không chạy được khi có ô trống. Dùng median thay vì trung bình vì median không bị kéo lệch bởi vài URL cực dài.
-- PhishVN không có giá trị thiếu, nên bước này chỉ là lớp bảo vệ khi dữ liệu mới bị lỗi.
-
-### 3.6 Chuẩn hóa (StandardScaler)
-- **Làm gì:** đưa mọi feature về cùng thang đo bằng công thức `z = (x − trung bình) / độ lệch chuẩn`.
-- **Tại sao:** `url_len` có thể lên tới hàng trăm, còn `is_ip` chỉ là 0 hoặc 1. Logistic Regression và SVM so sánh trọng số giữa các feature, nên nếu không chuẩn hóa thì feature có giá trị lớn sẽ lấn át. Random Forest chỉ so sánh "lớn hơn hay nhỏ hơn ngưỡng" nên không cần bước này.
-- **Ví dụ:** trên train, `url_len` có trung bình 16.09 và độ lệch chuẩn 6.79. URL A có `url_len = 42` → z = (42 − 16.09) / 6.79 ≈ **3.8**, tức dài hơn mức bình thường 3.8 lần độ lệch chuẩn. (Đa số URL trong dataset chỉ là domain trần nên rất ngắn.)
-
-> **Quy tắc "chỉ fit trên train":** trung bình, độ lệch chuẩn và median đều **chỉ được tính trên tập train**, rồi áp nguyên các con số đó cho val và test. Nếu tính trên toàn bộ dữ liệu, thông tin của test đã lọt vào lúc huấn luyện. Repo bọc imputer, scaler và model trong một `sklearn.Pipeline` để quy tắc này luôn được giữ, và có test tự động kiểm tra (`tests/test_preprocess_train_only.py`).
-
-Code: `make_pipeline()` trong `src/phishing_ml/preprocess.py`.
-
-### 3.7 Các cách xử lý khác đã thử (thí nghiệm bổ sung)
-Bước 3.5–3.6 là cách xử lý chính. Ngoài ra đồ án thử thêm các cách sau, đều với cùng Logistic Regression, để xem cách xử lý dữ liệu ảnh hưởng thế nào. Kết quả nằm ở [mục 7.2](#72-thí-nghiệm-bổ-sung-cách-xử-lý-dữ-liệu-ảnh-hưởng-thế-nào), chi tiết trong `outputs/EXPERIMENTS.md`.
-
-| Kỹ thuật | Làm gì | Tại sao thử | Ví dụ |
-|---|---|---|---|
-| **log1p** | Thay `x` bằng `log(1 + x)` trước khi chuẩn hóa | Các feature đếm bị lệch rất mạnh: đa số bằng 0, một số ít rất lớn. Log "nén" giá trị lớn lại | `amp_cnt`: 0 → 0; 10 → 2.4; 100 → 4.6 |
-| **QuantileTransformer** | Thay mỗi giá trị bằng **thứ hạng** của nó, rồi ép thành phân phối chuẩn | Hoàn toàn miễn nhiễm với giá trị ngoại lai | URL dài nhất và URL dài thứ nhì có giá trị gần nhau, dù độ dài chênh nhau nhiều |
-| **class_weight = balanced** | Phạt lỗi trên lớp ít mẫu (benign) nặng hơn khi train | Dữ liệu lệch lớp 69/31 | Đoán sai 1 URL benign bị tính nặng ≈2.4 lần đoán sai 1 URL phishing |
-| **Chỉnh ngưỡng trên val** | Mặc định model báo phishing khi P(phishing) ≥ 0.5; ở đây chọn ngưỡng cho F1 cao nhất trên **val** | 0.5 không phải lúc nào cũng là ngưỡng tốt nhất | Ngưỡng 0.26 thay vì 0.5 |
-| **TF-IDF n-gram ký tự** | Cắt URL thành mọi đoạn 2–5 ký tự liên tiếp, đếm và đánh trọng số (đoạn hiếm thì trọng số cao), rồi dùng làm feature | 21 feature đếm không "đọc" được nội dung. N-gram bắt được từ khóa như `xacth`, `nhap`, `vay`, `vip` | A sinh ra 149 n-gram như `xac`, `xacth`, `-nhap`, `nhap?`… |
-| **Bỏ tiền tố `www.`** | Xóa `www.` ở đầu host trước khi trích feature | Xem ngay mục 3.8 | `www.shopee.vn` → `shopee.vn` |
-| **PCA 95%** | Thay 21 feature bằng các thành phần chính giữ 95% phương sai | Giảm chiều, khử tương quan (cách PCA hoạt động: [4.2](#42-pca-phân-tích-thành-phần-chính)) | 21 → 10 thành phần |
-| **Undersampling** | Train trên dữ liệu cân bằng 50/50 bằng cách bỏ bớt ngẫu nhiên URL phishing | Một cách khác để xử lý lệch lớp, ngoài `class_weight` | Train 11,004 benign / 25,905 phishing → 11,004 / 11,004 |
-| **Cụm K-Means làm feature** | Phân cụm train thành 8 cụm (không dùng nhãn), thêm 8 cột 0/1 "URL thuộc cụm nào" | Dùng kết quả học không giám sát để hỗ trợ học có giám sát (K-Means: [4.4](#44-phân-cụm-k-means-gmm)) | Mỗi URL có thêm 8 cột, đúng một cột bằng 1. Ví dụ `www.shopee.vn` và `shopee.vn` rơi vào hai cụm khác nhau |
-
-### 3.8 Chuẩn hóa bỏ `www.` (phát hiện quan trọng nhất)
-Khi xem các n-gram mà model TF-IDF dựa vào nhiều nhất để kết luận "phishing", n-gram đứng đầu là **`www.`**. Mình đếm lại trên dữ liệu:
-
-| Tập dữ liệu | Tỷ lệ URL bắt đầu bằng `www.` |
-|---|---|
-| PhishVN, benign (train) | **0.6%** (Tranco: 0%) |
-| PhishVN, phishing (train) | **45.7%** (chongluadao: 49%) |
-| Hassan, URL hợp lệ | **72%** |
-
-Lý do: các danh sách benign (Tranco, tinnhiem) lưu website dưới dạng domain trần như `shopee.vn`, còn danh sách đen nhiều khả năng lưu nguyên URL như người dùng báo cáo. Model vì thế học quy tắc **"có `www.` → phishing"**. Đây là một collection artefact giống `is_https` ở 3.2.
-
-**Ví dụ C** với model chính (Logistic Regression, đã chuẩn hóa):
-
-| URL | P(phishing) | Model kết luận |
-|---|---|---|
-| `https://shopee.vn` | 0.35 | benign ✅ |
-| `https://www.shopee.vn` | **0.90** | **phishing** ❌ |
-
-Cùng một trang Shopee thật, chỉ thêm `www.` mà bị coi là lừa đảo. Ở Hassan, 72% URL hợp lệ có `www.`, nên model sụp trên Hassan là điều dễ hiểu. Bỏ `www.` trước khi trích feature (`www.example.com` và `example.com` là cùng một trang) giúp model TF-IDF tổng quát hóa tốt hơn nhiều (số liệu ở [7.2](#72-thí-nghiệm-bổ-sung-cách-xử-lý-dữ-liệu-ảnh-hưởng-thế-nào)).
-
-### 3.9 Thuộc tính dạng category: đuôi domain (one-hot)
-- **Làm gì:** ngoài 21 feature số, dùng thêm cột `tld` (đuôi domain: `com`, `gov.vn`, `xyz`…). Đây là thuộc tính dạng **category** (nhãn chữ, không phải số), nên phải chuyển sang số bằng **one-hot encoding**: mỗi giá trị thành một cột 0/1. Train có 439 đuôi khác nhau; giữ 20 đuôi phổ biến nhất, gộp phần còn lại thành một cột "khác". Danh sách 20 đuôi được học **trên train**; đuôi chưa từng gặp rơi vào cột "khác".
+### 3.5 Thuộc tính dạng category: đuôi domain (one-hot)
+- **Làm gì:** ngoài 21 feature số, dùng thêm cột `tld` (đuôi domain: `com`, `gov.vn`, `xyz`…). Đây là thuộc tính dạng **category** (nhãn chữ, không phải số), nên phải chuyển sang số bằng **one-hot encoding**: mỗi giá trị thành một cột 0/1.
+  - Train có 439 đuôi khác nhau. Giữ 20 đuôi phổ biến nhất, gộp phần còn lại thành một cột "khác", tổng cộng 21 cột.
+  - Danh sách 20 đuôi được học **trên train**. Đuôi chưa từng gặp (ví dụ xuất hiện lần đầu ở test) rơi vào cột "khác".
 - **Tại sao:** `tld_len` (độ dài đuôi) chỉ cho biết đuôi dài bao nhiêu, không cho biết **là đuôi nào**. Mà đuôi nói lên rất nhiều:
 
   | Đuôi | Benign (train) | Phishing (train) | % phishing |
@@ -251,19 +224,54 @@ Cùng một trang Shopee thật, chỉ thêm `www.` mà bị coi là lừa đả
   | `edu.vn` | 487 | 8 | 2% |
 
   Bảng đủ 20 đuôi: `outputs/DATA_ANALYSIS.md` mục A0.3, hình `outputs/figures/tld_by_label.png`.
-- **Ví dụ:** A (`abcbank-xacthuc.com`) có cột `com` = 1, mọi cột khác = 0. B (`dichvucong.gov.vn`) có cột `gov.vn` = 1.
+- **Ví dụ:** A (`abcbank-xacthuc.com`) có cột `com` = 1, 20 cột còn lại = 0. B (`dichvucong.gov.vn`) có cột `gov.vn` = 1.
 - **Lưu ý:** `gov.vn` toàn benign một phần vì danh sách benign tinnhiem chủ yếu là website nhà nước. Đây vừa là tín hiệu thật (kẻ lừa đảo khó đăng ký `gov.vn`) vừa là đặc điểm của cách thu thập dữ liệu.
-- **Dùng ở đâu:** trong phần so sánh Logistic Regression và Gaussian Naive Bayes (mục 5.6 và 7.3). Benchmark chính ở 7.1 vẫn giữ 21 feature số, vì model chính đã được chọn và chấm test trước khi thêm cột này.
+
+### 3.6 Điền giá trị thiếu (median imputation)
+- **Làm gì:** nếu một feature bị thiếu thì điền bằng **trung vị** (median) của cột đó trên tập train.
+- **Tại sao:** đa số model không chạy được khi có ô trống. Dùng median thay vì trung bình vì median không bị kéo lệch bởi vài URL cực dài.
+- PhishVN không có giá trị thiếu, nên bước này chỉ là lớp bảo vệ khi dữ liệu mới bị lỗi.
+
+### 3.7 Chuẩn hóa: `log1p` rồi `StandardScaler`
+- **Làm gì:** hai bước, áp cho 21 feature số (cột one-hot đã là 0/1 nên giữ nguyên):
+  1. **`log1p`:** thay `x` bằng `log(1 + x)`. Giữ 0 là 0 và "nén" giá trị lớn lại: 10 → 2.4, 100 → 4.6.
+  2. **`StandardScaler`:** đưa mọi feature về cùng thang đo bằng công thức `z = (x − trung bình) / độ lệch chuẩn`.
+- **Tại sao:**
+  - Các feature đếm lệch rất mạnh: 11/21 feature có hơn 50% giá trị bằng 0, nhưng vài URL có giá trị rất lớn (mục 2.6). Không có `log1p`, vài giá trị cực lớn sẽ lấn át.
+  - `url_len` có thể lên tới hàng trăm, còn `is_ip` chỉ là 0 hoặc 1. Logistic Regression so sánh trọng số giữa các feature, còn PCA và phân cụm dựa trên khoảng cách, nên nếu không chuẩn hóa thì feature có đơn vị lớn sẽ lấn át (mục 4.2 cho thấy rõ điều này).
+- **Ví dụ:** URL A có `url_len` = 42 → log1p(42) = 3.76. Trên train, log1p(`url_len`) có trung bình 2.78 và độ lệch chuẩn 0.34, nên A có z = (3.76 − 2.78) / 0.34 ≈ **2.9**, tức dài hơn mức bình thường gần 3 lần độ lệch chuẩn.
+
+Code: `_numeric()` và `make_model()` trong `src/phishing_ml/models.py`.
+
+### 3.8 Dấu vết thu thập `www.` (phát hiện quan trọng nhất)
+Phần phân tích ở mục 4 sẽ liên tục chỉ về một feature: `subdom_cnt`, nơi tiền tố `www.` được tính là 1 subdomain. Đếm trên dữ liệu:
+
+| Tập dữ liệu | Tỷ lệ URL bắt đầu bằng `www.` |
+|---|---|
+| PhishVN, benign (train) | **0.6%** (Tranco: 0%) |
+| PhishVN, phishing (train) | **45.7%** (chongluadao: 49%) |
+| Bộ dữ liệu ngoài Hassan, URL hợp lệ (Phụ lục A.2) | **72%** |
+
+Lý do: các danh sách benign (Tranco, tinnhiem) lưu website dưới dạng domain trần như `shopee.vn`, còn danh sách đen nhiều khả năng lưu nguyên URL như người dùng báo cáo. Model vì thế học quy tắc **"có `www.` → phishing"**. Đây là một collection artefact giống `is_https` ở 3.2.
+
+**Ví dụ C** với Logistic Regression của phần giữa kì (mục 5.2):
+
+| URL | P(phishing) | Model kết luận |
+|---|---|---|
+| `https://shopee.vn` | 0.09 | benign ✅ |
+| `https://www.shopee.vn` | **0.80** | **phishing** ❌ |
+
+Cùng một trang Shopee thật, chỉ thêm `www.` mà bị coi là lừa đảo. Ngoài đời, `www.example.com` và `example.com` là cùng một trang, và 72% URL hợp lệ trong bộ Hassan có `www.`. Đây là giới hạn của dataset mà mọi kết quả bên dưới cần được đọc kèm.
 
 ---
 
-## 4. Phân tích dữ liệu (chọn feature, PCA, LDA, phân cụm)
+## 4. Phân tích dữ liệu, giảm chiều và trực quan hóa
 
-Mục 3 biến URL thành 21 con số. Trước khi đưa vào model, ta cần **hiểu chính 21 con số đó**: feature nào thật sự khác nhau giữa phishing và benign, feature nào thừa, dữ liệu có cấu trúc nhóm tự nhiên không, và cấu trúc đó phản ánh phishing hay phản ánh thứ khác. Mục này trả lời các câu hỏi đó bằng các kỹ thuật thống kê và học không giám sát.
+Mục 3 biến URL thành các con số. Trước khi đưa vào model, ta cần **hiểu chính các con số đó**: feature nào thật sự khác nhau giữa phishing và benign, có giảm được số chiều không, dữ liệu có cấu trúc nhóm tự nhiên không, và cấu trúc đó phản ánh phishing hay phản ánh thứ khác.
 
 Quy ước cho cả mục:
-- **Chỉ dùng tập train** (36,909 URL) để tính toán. Val chỉ dùng để chấm điểm ở các thí nghiệm có nhãn (4.1, và AUC từng thành phần ở 4.2). **Test không được đụng tới.**
-- Các phương pháp dựa trên khoảng cách (PCA, phân cụm) dùng dữ liệu đã qua `log1p` rồi `StandardScaler`. Lý do: các feature đếm lệch rất mạnh. 11/21 feature có hơn 50% giá trị bằng 0 (ví dụ `query_len` bằng 0 ở 99.9% URL), nhưng vài URL có giá trị rất lớn. Nếu để nguyên, vài giá trị cực lớn sẽ lấn át khoảng cách. `log1p(x) = log(1 + x)` giữ 0 là 0 và nén giá trị lớn lại (10 → 2.4, 100 → 4.6). Ví dụ với URL A: `url_len` = 42 → log1p(42) = 3.76. Trên train, log1p(`url_len`) có trung bình 2.78 và độ lệch chuẩn 0.34, nên A có z = (3.76 − 2.78) / 0.34 ≈ **2.9**.
+- Phân tích trên **21 feature số** (chưa gồm one-hot đuôi domain), đã qua `log1p` + `StandardScaler` (mục 3.7).
+- **Chỉ dùng tập train** (36,909 URL) để tính toán. Val chỉ dùng để chấm điểm ở các thí nghiệm có nhãn. **Test không được đụng tới.**
 - Code: `src/phishing_ml/analysis.py`. Chạy riêng: `python -m phishing_ml.cli analysis` (≈2 phút). Báo cáo đầy đủ với mọi bảng số: `outputs/DATA_ANALYSIS.md`.
 
 ### 4.1 Xếp hạng và chọn feature: feature nào quan trọng, cần bao nhiêu là đủ?
@@ -276,7 +284,7 @@ Quy ước cho cả mục:
 Kết quả (hình `outputs/figures/feature_selection.png`; số liệu `outputs/feature_ranking.csv`, `outputs/feature_selection_curve.csv`, `outputs/l1_path.csv`):
 - **Top 5 theo MI:** `tld_len`, `dot_cnt`, `letter_ratio`, `entropy`, `digit_ratio`. Các feature đếm tham số truy vấn (`query_len`, `eq_cnt`, `amp_cnt`, `under_cnt`) có MI ≈ 0, vì 99.9% URL không có tham số. URL A (có `?id=12345`) thuộc số rất ít ngoại lệ.
 - **Đường cong top-k:** dùng đủ 21 feature đạt val macro-F1 = 0.780. Chỉ **9 feature** đầu đã cách mức tốt nhất không quá 0.005.
-- **Phát hiện quan trọng:** đường cong gần như phẳng ở mức 0.60 với 1–8 feature, rồi **nhảy +0.18 lên 0.78 đúng lúc thêm feature thứ 9 là `subdom_cnt`**. Như đã nói ở 3.3, `www` được tính là 1 subdomain. Đếm trên train:
+- **Phát hiện quan trọng:** đường cong gần như phẳng ở mức 0.60 với 1–8 feature, rồi **nhảy +0.18 lên 0.78 đúng lúc thêm feature thứ 9 là `subdom_cnt`**. Đếm trên train:
 
   | `subdom_cnt` | Benign | Phishing |
   |---|---|---|
@@ -284,10 +292,10 @@ Kết quả (hình `outputs/figures/feature_selection.png`; số liệu `outputs
   | 1 | 2,972 | **13,085** |
   | ≥ 2 | 1,037 | 135 |
 
-  Khi có đúng 1 subdomain (đa số là `www.`), tỷ lệ phishing là 81%. Phần lớn sức mạnh của 21 feature số đến từ dấu vết thu thập `www.` ở mục 3.8, chứ không phải từ "hình dạng" của URL lừa đảo. Ví dụ C cho thấy điều này: `www.shopee.vn` có `subdom_cnt` = 1, còn `shopee.vn` có `subdom_cnt` = 0.
+  Khi có đúng 1 subdomain (đa số là `www.`), tỷ lệ phishing là 81%. Phần lớn sức mạnh của 21 feature số đến từ dấu vết thu thập `www.` (mục 3.8), chứ không phải từ "hình dạng" của URL lừa đảo. Ví dụ C: `www.shopee.vn` có `subdom_cnt` = 1, còn `shopee.vn` có `subdom_cnt` = 0.
 - **L1:** với C = 0.02, model chỉ giữ **12/21 feature** mà val macro-F1 = 0.782, ngang mức tốt nhất. Có thể bỏ gần một nửa số feature mà không mất gì.
 
-### 4.2 PCA (phân tích thành phần chính)
+### 4.2 PCA (phân tích thành phần chính): giảm chiều không dùng nhãn
 - **Làm gì:** PCA "xoay" hệ trục tọa độ 21 chiều sao cho trục thứ nhất (PC1) nằm theo hướng dữ liệu trải rộng nhất, PC2 theo hướng trải rộng nhất còn lại (vuông góc với PC1), và cứ thế tiếp. Mỗi PC là một tổ hợp tuyến tính của 21 feature, ví dụ `PC1 = 0.39·letter_cnt + 0.39·url_len + 0.33·special_cnt + …`. Các hệ số này gọi là **loading**: loading lớn nghĩa là feature đó đóng góp nhiều vào PC.
 - **Tại sao:** (1) giảm chiều: nếu vài PC đầu giữ được gần hết phương sai thì bỏ được các PC sau; (2) gộp các feature trùng thông tin (ví dụ `url_len` và `letter_cnt` tương quan 0.95); (3) vẽ dữ liệu 21 chiều lên mặt phẳng 2D.
 
@@ -301,12 +309,20 @@ Kết quả (hình `outputs/figures/feature_selection.png`; số liệu `outputs
 
 Không chuẩn hóa thì PCA chỉ "thấy" `url_len` và `letter_cnt`. Lý do không phải vì chúng quan trọng, mà vì chúng có **đơn vị lớn nhất** (hàng chục), trong khi các tỷ lệ chỉ nằm trong 0–1. Kết quả "2 PC giữ 90% phương sai" trông rất đẹp nhưng sai: nó chỉ nói rằng độ dài URL dao động mạnh.
 
-**Ý nghĩa của các PC** (sau log1p + StandardScaler, hình `outputs/figures/pca_loadings.png`):
+**Giữ bao nhiêu thành phần?** Phương sai giải thích tích lũy (hình `outputs/figures/pca_explained_variance.png`):
+
+| Số PC giữ lại | 2 | 5 | 7 (= 1/3 số chiều) | 9 |
+|---|---|---|---|---|
+| Phương sai giải thích tích lũy | 48.2% | 80.3% | 90.3% | 95.5% |
+
+**Ý nghĩa của các PC** (hình `outputs/figures/pca_loadings.png`):
 - **PC1 ≈ "URL dài cỡ nào":** `letter_cnt`, `url_len`, `special_cnt`, `dot_cnt` đều có loading dương.
 - **PC2 ≈ "có tham số truy vấn không":** `query_len`, `eq_cnt`, `qm_cnt`, `under_cnt`.
 - **PC3 ≈ "nhiều subdomain/dấu chấm, ít chữ cái":** `spec_ratio` (+), `letter_ratio` (−), `subdom_cnt` (+), `dot_cnt` (+).
 
 *Ví dụ:* tọa độ của URL A trên (PC1, PC2) là (17.8, 40.4), còn B là (10.4, 9.5). A nằm rất xa mọi URL khác theo PC2, vì A có `?id=12345` mà 99.9% URL trong train không có tham số. Sau chuẩn hóa, một giá trị hiếm như vậy thành một con số rất lớn.
+
+**Từng cặp thành phần chính.** Hình `outputs/figures/pca_pairs.png` vẽ đủ 10 cặp của PC1..PC5 (PC1–PC2, PC1–PC3, …, PC4–PC5), tô màu theo nhãn, có ghi % phương sai trên mỗi trục. Các cặp có PC3 (ví dụ PC1–PC3, PC2–PC3) cho thấy benign và phishing nằm thành các dải tách nhau. Cặp PC1–PC2, dù giữ nhiều phương sai nhất, thì hai lớp chồng lên nhau nhiều hơn. Trục được giới hạn ở phân vị 0.5–99.5% để vài URL cực dài không ép toàn bộ dữ liệu vào một góc. Hình `outputs/figures/pca_2d_label_source.png` vẽ PC1–PC2 tô màu theo nhãn và theo nguồn.
 
 **Phương sai lớn có đồng nghĩa với hữu ích cho phân loại không?** Không. Train Logistic Regression chỉ với đúng một PC và đo AUC trên val:
 
@@ -318,21 +334,13 @@ Không chuẩn hóa thì PCA chỉ "thấy" `url_len` và `letter_cnt`. Lý do k
 | PC4 | 9.8% | 0.64 |
 | PC8 | 3.7% | 0.61 |
 
-PC hữu ích nhất là PC3, không phải PC1. PCA chọn hướng theo **phương sai** mà không nhìn nhãn, nên hướng "trải rộng nhất" (độ dài URL) không trùng với hướng "tách phishing khỏi benign" (PC3 chứa `subdom_cnt`, tức là `www.`). Vì vậy giữ ít PC sẽ mất thông tin: giữ 95% phương sai (10 PC) làm test macro-F1 giảm từ 0.898 xuống 0.806 ([mục 7.2](#72-thí-nghiệm-bổ-sung-cách-xử-lý-dữ-liệu-ảnh-hưởng-thế-nào)).
+PC hữu ích nhất là PC3, không phải PC1. PCA chọn hướng theo **phương sai** mà không nhìn nhãn, nên hướng "trải rộng nhất" (độ dài URL) không trùng với hướng "tách phishing khỏi benign" (PC3 chứa `subdom_cnt`, tức là `www.`). Vì vậy giữ ít PC sẽ mất thông tin: ở mục 7.1, dùng PCA làm Logistic Regression kém hẳn.
 
-Hình 2D: `outputs/figures/pca_2d_label_source.png`, chiếu train lên PC1–PC2, một bên tô màu theo nhãn, một bên theo nguồn. Số liệu: `outputs/pca_scaling_comparison.csv`, `outputs/pca_loadings.csv`, `outputs/pca_component_auc.csv`.
-
-**Giữ bao nhiêu thành phần?** Phương sai giải thích tích lũy (hình `outputs/figures/pca_explained_variance.png`):
-
-| Số PC giữ lại | 2 | 5 | 7 (= 1/3 số chiều) | 9 |
-|---|---|---|---|---|
-| Phương sai giải thích tích lũy | 48.2% | 80.3% | 90.3% | 95.5% |
-
-**Từng cặp thành phần chính.** Hình `outputs/figures/pca_pairs.png` vẽ đủ 10 cặp của PC1..PC5 (PC1–PC2, PC1–PC3, …, PC4–PC5), tô màu theo nhãn, có ghi % phương sai trên mỗi trục. Các cặp có PC3 (ví dụ PC1–PC3, PC2–PC3) cho thấy benign và phishing nằm thành các dải tách nhau. Cặp PC1–PC2, dù giữ nhiều phương sai nhất, thì hai lớp chồng lên nhau nhiều hơn. Trục được giới hạn ở phân vị 0.5–99.5% để vài URL cực dài không ép toàn bộ dữ liệu vào một góc.
+Số liệu: `outputs/pca_scaling_comparison.csv`, `outputs/pca_loadings.csv`, `outputs/pca_component_auc.csv`.
 
 ### 4.3 LDA (Linear Discriminant Analysis): giảm chiều có dùng nhãn
 - **Làm gì:** LDA cũng chiếu dữ liệu lên một hướng, nhưng chọn hướng sao cho **hai lớp cách xa nhau nhất** so với độ trải rộng bên trong mỗi lớp. Khác PCA, LDA **dùng nhãn** khi học. Với C lớp, LDA cho tối đa C − 1 thành phần; bài toán có 2 lớp nên LDA nén 21 chiều xuống **đúng 1 chiều**.
-- **Tại sao:** để so sánh hai cách giảm chiều: không giám sát (PCA, giữ phương sai) và có giám sát (LDA, giữ khả năng tách lớp).
+- **Tại sao:** đề bài yêu cầu ít nhất hai phương pháp giảm chiều. PCA và LDA là hai đại diện đối lập: không giám sát (giữ phương sai) và có giám sát (giữ khả năng tách lớp).
 
 | | PCA | LDA |
 |---|---|---|
@@ -342,8 +350,8 @@ Hình 2D: `outputs/figures/pca_2d_label_source.png`, chiếu train lên PC1–PC
 | Val AUC của 1 thành phần tốt nhất | 0.70 (PC3) | **0.885** |
 
 - **Kết quả:** chỉ với 1 chiều, LDA đạt AUC 0.885, cao hơn mọi thành phần PCA đứng riêng. Feature có trọng số lớn nhất trên trục LDA lại là `subdom_cnt` (+3.22), tức `www.`, giống phát hiện ở 4.1.
-- **Hình** `outputs/figures/lda_projection.png`: bên trái là trục LDA tô màu theo nhãn, bên phải theo nguồn. Benign của tinnhiem và benign của Tranco nằm ở hai vị trí khác hẳn nhau trên trục, lại thêm một dấu hiệu dữ liệu phân nhóm theo nguồn.
-- Ở mục 7.3, LDA được dùng làm đầu vào cho Logistic Regression và Gaussian Naive Bayes: nén còn 1 chiều mà gần như không mất điểm.
+- **Hình** `outputs/figures/lda_projection.png`: bên trái là trục LDA tô màu theo nhãn, bên phải theo nguồn. Benign của tinnhiem và benign của Tranco nằm ở hai vị trí khác hẳn nhau trên trục: dữ liệu phân nhóm theo nguồn.
+- Ở mục 7.1, LDA được dùng làm đầu vào cho cả hai mô hình: nén còn 1 chiều mà gần như không mất điểm.
 
 ### 4.4 Phân cụm (K-Means, GMM)
 - **Làm gì:** gom URL thành k nhóm **mà không dùng nhãn**, rồi xem các nhóm đó là gì.
@@ -374,6 +382,8 @@ Mình đối chiếu cụm với **hai thứ**: nhãn (phishing/benign) và **h�
 - ARI với nhãn cao nhất chỉ **0.07** (K-Means) và 0.19 (GMM): **cụm không trùng với phishing/benign**.
 - Ở **cả 9 giá trị k**, ARI với **nguồn** cao hơn ARI với **nhãn**. Dữ liệu tự nhóm theo "URL đến từ danh sách nào" nhiều hơn là theo "URL có lừa đảo không".
 
+**Trực quan hóa cụm.** Hình `outputs/figures/cluster_scatter.png` vẽ train lên mặt phẳng PC1–PC2: **màu = cụm** (K-Means bên trái, GMM bên phải, cùng k = 6), **hình dạng điểm = nhãn** (tròn = benign, chữ x = phishing). Trong cùng một màu có lẫn cả hai hình dạng: cụm không trùng với nhãn, đúng như ARI thấp ở trên.
+
 **Hồ sơ cụm** (K-Means, k = 6: k có silhouette cao nhất trong 4..8; hình `outputs/figures/cluster_profiles.png`):
 
 | Cụm | Số URL | % phishing | `www.` | Đuôi .vn | Đặc điểm |
@@ -401,63 +411,87 @@ Mình đối chiếu cụm với **hai thứ**: nhãn (phishing/benign) và **h�
 
 Cùng một trang Shopee mà nằm ở hai cụm khác nhau, chỉ vì có hay không có `www.`.
 
-Số liệu: `outputs/clustering_selection.csv`, `outputs/clustering_ward.csv`, `outputs/cluster_profiles.csv`.
-
-**Trực quan hóa cụm.** Hình `outputs/figures/cluster_scatter.png` vẽ train lên mặt phẳng PC1–PC2: **màu = cụm** (K-Means bên trái, GMM bên phải, cùng k = 6), **hình dạng điểm = nhãn** (tròn = benign, chữ x = phishing). Trong cùng một màu có lẫn cả hai hình dạng: cụm không trùng với nhãn, đúng như ARI thấp ở trên.
+Số liệu: `outputs/clustering_selection.csv`, `outputs/cluster_profiles.csv`.
 
 ### 4.5 Tóm tắt: phân tích dữ liệu dẫn tới quyết định gì
 
 | Phát hiện | Hệ quả |
 |---|---|
-| Feature lệch mạnh, nhiều số 0 (phần mở đầu mục 4) | Dùng `log1p` trước PCA và phân cụm; thử `log1p` và QuantileTransformer trong thí nghiệm ([7.2](#72-thí-nghiệm-bổ-sung-cách-xử-lý-dữ-liệu-ảnh-hưởng-thế-nào)) |
-| Sức mạnh của feature số phần lớn đến từ `subdom_cnt`, tức `www.` (4.1) | Thử bỏ `www.` trước khi trích feature (3.8) |
-| PC hữu ích nhất không phải PC1 (4.2) | PCA không phù hợp để giảm chiều cho bài toán này |
-| LDA nén còn 1 chiều mà AUC vẫn 0.885 (4.3) | LDA là cách giảm chiều tốt hơn PCA ở đây; dùng làm đầu vào ở 7.3 |
-| Cụm khớp với nguồn hơn với nhãn (4.4) | Phải kiểm tra leave-one-source-out (6.5) và dữ liệu ngoài (6.4) |
+| Feature lệch mạnh, nhiều số 0 (2.6) | Dùng `log1p` trước khi chuẩn hóa (3.7); Gaussian NB cần xử lý riêng (5.3) |
+| Sức mạnh của feature số phần lớn đến từ `subdom_cnt`, tức `www.` (4.1) | Đọc mọi kết quả kèm giới hạn ở 3.8 |
+| PC hữu ích nhất không phải PC1 (4.2) | PCA không phù hợp để giảm chiều cho bài toán này; kiểm chứng ở 7.1 |
+| LDA nén còn 1 chiều mà AUC vẫn 0.885 (4.3) | LDA là cách giảm chiều tốt hơn PCA ở đây; dùng làm đầu vào ở 7.1 |
+| Cụm khớp với nguồn hơn với nhãn (4.4) | Dữ liệu phân nhóm theo nguồn thu thập; kiểm tra thêm ở Phụ lục A.4 |
 
 ---
 
-## 5. Mô hình
+## 5. Hai mô hình: Logistic Regression và Gaussian Naive Bayes
+
+Đề bài yêu cầu so sánh các mô hình khác nhau về bản chất. Hai mô hình giữa kì được chọn vì chúng đối lập nhau ở cả hai tiêu chí:
+
+| | Logistic Regression | Gaussian Naive Bayes |
+|---|---|---|
+| Loại | **Phân biệt** (discriminative): học thẳng P(nhãn \| URL) | **Sinh** (generative): học P(URL \| nhãn) của từng lớp, rồi dùng định lý Bayes |
+| Biên quyết định | **Tuyến tính** (một siêu phẳng) | **Phi tuyến** (đường cong bậc hai, vì mỗi lớp có phương sai riêng) |
+| Giả định về dữ liệu | Gần như không có | Feature độc lập khi biết nhãn, mỗi feature có phân phối chuẩn |
+| Siêu tham số chính | `C` (mức regularization) | `var_smoothing` |
+
+Cả hai được chạy trên **bốn loại đầu vào** để so sánh dữ liệu gốc với dữ liệu đã giảm chiều:
+
+| Đầu vào | Gồm | Số chiều |
+|---|---|---|
+| `num` | 21 feature số (3.3) | 21 |
+| `num+tld` | 21 feature số + one-hot đuôi domain (3.5) | 42 |
+| `pca` | `num+tld` → PCA giữ 1/3 số chiều | 14 |
+| `lda` | `num+tld` → LDA | 1 |
+
+Code: `src/phishing_ml/models.py`. Chạy riêng: `python -m phishing_ml.cli models` (≈1 phút). Báo cáo đầy đủ: `outputs/MODELS.md`.
 
 ### 5.1 Dummy (mốc so sánh tối thiểu)
-- **Làm gì:** luôn đoán lớp xuất hiện nhiều nhất trong train, không nhìn vào dữ liệu.
-- **Tại sao cần:** để biết một model "thật" có hơn đoán mò không. Trên tập FULL, dummy luôn đoán phishing và đã đạt accuracy 78.5% trên val. Vậy model đạt 80% chưa chắc đã giỏi.
+- **Làm gì:** luôn đoán lớp xuất hiện nhiều nhất trong train (phishing), không nhìn vào dữ liệu.
+- **Tại sao cần:** để biết một model "thật" có hơn đoán mò không. Dummy đạt accuracy **78.5% trên val** mà không học gì. Vậy model đạt 80% accuracy chưa chắc đã giỏi (mục 6.2).
 
-### 5.2 Logistic Regression (model chính)
-- **Cách hoạt động:** gán cho mỗi feature một trọng số `w`, tính điểm `s = b + w₁·x₁ + … + w₂₁·x₂₁`, rồi đưa qua hàm sigmoid `P = 1 / (1 + e^(−s))` để được xác suất phishing từ 0 đến 1. Nếu `P ≥ 0.5` thì kết luận phishing.
-- **Siêu tham số `C`:** điều chỉnh mức "phạt" khi trọng số quá lớn (regularization). C nhỏ thì model đơn giản, ít học thuộc; C lớn thì model bám sát dữ liệu hơn. Đồ án thử C = 0.1, 1, 10.
-- **Ví dụ:** model được chọn (C = 10) cho **A: P = 1.00 → phishing ✅**, **B: P = 0.12 → benign ✅**.
-- **Dễ giải thích:** trọng số cho biết feature nào đẩy về phía nào. Ví dụ `subdom_cnt` có trọng số +6.9 (nhiều subdomain → phishing hơn), `dot_cnt` −4.7. Chính `subdom_cnt` là nơi `www` được tính vào (www = 1 subdomain), nên đây là cửa ngõ của artefact ở mục 3.8.
+### 5.2 Logistic Regression
+- **Cách hoạt động:** gán cho mỗi feature một trọng số `w`, tính điểm `s = b + w₁·x₁ + … + wₙ·xₙ`, rồi đưa qua hàm sigmoid `P = 1 / (1 + e^(−s))` để được xác suất phishing từ 0 đến 1. Nếu `P ≥ 0.5` thì kết luận phishing. Vì điểm `s` là tổng có trọng số, tập các URL có `P = 0.5` là một siêu phẳng: biên quyết định tuyến tính.
+- **Học thế nào:** tìm `w` để tổng log-loss trên train nhỏ nhất, cộng thêm một khoản phạt `‖w‖²` (regularization L2) để trọng số không quá lớn.
+- **Siêu tham số `C`:** điều chỉnh mức phạt. C nhỏ thì phạt nặng, model đơn giản, ít học thuộc; C lớn thì model bám sát dữ liệu hơn. Thử C = 0.01, 0.1, 1, 10, 100 và chọn trên val: **C = 1** (mục 7.3).
+- **Ví dụ** (đầu vào `num+tld`):
 
-### 5.3 Random Forest
-- **Cách hoạt động:** xây 200 **cây quyết định**. Mỗi cây là chuỗi câu hỏi có/không kiểu "`digit_cnt` > 3?" → "`tld_len` ≤ 2?" → … Mỗi cây học trên một phần dữ liệu ngẫu nhiên, và kết quả cuối là cây nào đông phiếu hơn thì thắng.
-- **Ưu điểm:** bắt được quan hệ phi tuyến, không cần chuẩn hóa.
-- **Siêu tham số:** độ sâu tối đa của cây (`max_depth`), số mẫu tối thiểu ở một lá (`min_samples_leaf`).
+  | URL | P(phishing) | Kết luận |
+  |---|---|---|
+  | A `www.abcbank-xacthuc.com/dang-nhap?id=12345` | 1.00 | phishing ✅ |
+  | B `dichvucong.gov.vn/p/home/...` | 0.00 | benign ✅ |
+  | C `www.shopee.vn` | **0.80** | **phishing** ❌ |
+  | C `shopee.vn` | 0.09 | benign ✅ |
 
-### 5.4 Linear SVM
-- **Cách hoạt động:** tìm một mặt phẳng chia hai lớp sao cho **khoảng cách từ mặt phẳng tới các điểm gần nhất** là lớn nhất. Giống Logistic Regression ở chỗ là model tuyến tính, nhưng tối ưu theo tiêu chí khác.
-- **Siêu tham số:** `C`, ý nghĩa tương tự như ở Logistic Regression.
+- **Dễ giải thích:** trọng số cho biết feature nào đẩy về phía nào (feature đã chuẩn hóa nên so sánh được với nhau). Các trọng số lớn nhất:
 
-### 5.5 Chọn model
-Có tổng cộng 10 cấu hình: dummy, 3 Logistic Regression, 3 Random Forest, 3 Linear SVM. Tất cả **học trên train, so điểm trên val**. Cấu hình có F1 cao nhất trên val được chọn, rồi đóng băng (lưu ra file) và chấm trên test đúng một lần.
+  | Feature | Trọng số | Đọc là |
+  |---|---|---|
+  | đuôi `gov.vn` | −10.25 | Đẩy mạnh về benign |
+  | đuôi `edu.vn` | −6.03 | Đẩy về benign |
+  | `subdom_cnt` | **+4.51** | Nhiều subdomain (gồm `www.`) → phishing hơn. Đây là lý do C `www.shopee.vn` bị báo nhầm |
+  | đuôi `vip` / `top` / `xyz` | +2.83 / +2.55 / +2.36 | Đuôi rẻ, hay bị lạm dụng → phishing |
+  | `digit_ratio` | +2.45 | Nhiều chữ số → phishing hơn |
 
-Kết quả chọn trên FULL: **Logistic Regression C = 10**. Code: `grids()`, `run_quick()`, `run_final_test()` trong `pipeline.py`.
-
-### 5.6 Gaussian Naive Bayes (mô hình sinh, dùng cho phần so sánh ở 7.3)
-- **Cách hoạt động:** Logistic Regression là mô hình **phân biệt** (discriminative): học thẳng P(phishing | URL). Naive Bayes là mô hình **sinh** (generative): học xem URL của **từng lớp** "trông như thế nào", P(URL | lớp), rồi dùng định lý Bayes để đảo lại:
+### 5.3 Gaussian Naive Bayes
+- **Cách hoạt động:** học xem URL của **từng lớp** "trông như thế nào", rồi dùng định lý Bayes để đảo lại:
 
   ```text
   P(lớp | x) ∝ P(lớp) × P(x₁ | lớp) × P(x₂ | lớp) × … × P(xₙ | lớp)
   ```
 
-  Hai giả định: (1) **"naive"**: các feature độc lập với nhau khi đã biết lớp, nên được phép nhân từng xác suất riêng lẻ; (2) **"Gaussian"**: mỗi feature trong mỗi lớp có phân phối chuẩn, chỉ cần học trung bình và phương sai trên train.
-- **Siêu tham số:** `var_smoothing` cộng thêm một lượng nhỏ vào mọi phương sai. Ngoài ra có thêm một bước tiền xử lý riêng cho NB: bỏ các feature gần như hằng số (≥ 99% giá trị bằng 0). Lý do ngay dưới đây.
+  Hai giả định:
+  1. **"Naive"**: các feature độc lập với nhau khi đã biết lớp, nên được phép nhân từng xác suất riêng lẻ.
+  2. **"Gaussian"**: mỗi feature trong mỗi lớp có phân phối chuẩn. Model chỉ cần học trung bình và phương sai của từng feature trong từng lớp, trên train.
+
+  Vì lớp benign và lớp phishing có phương sai khác nhau, biên quyết định là một đường cong bậc hai (phi tuyến).
+- **Siêu tham số:** `var_smoothing` cộng thêm một lượng nhỏ vào mọi phương sai, để không có phương sai nào bằng 0. Thử 1e-9, 1e-6, 1e-3, 0.1 và chọn trên val: **0.1**.
 - **Vì sao Gaussian NB "ngây thơ" thật sự trên dữ liệu này:** các feature như `query_len`, `qm_cnt`, `path_len` **luôn bằng 0 ở URL benign** trong train. Phương sai của chúng trong lớp benign gần bằng 0, nên Gaussian của lớp benign là một cái "kim" tại 0. Hệ quả:
   - URL nào có đường dẫn hoặc tham số bị đẩy hẳn về phishing. Với NB dùng nguyên 21 feature, **B (Cổng dịch vụ công) bị chấm P(phishing) = 1.00**, chỉ vì B có đường dẫn `/p/home/...`.
   - Ngược lại, URL không có tham số (gần như toàn bộ phishing) bị kéo về benign: NB thô bỏ sót 5,489/5,705 URL phishing trên val.
-
-  Bỏ các feature gần hằng số giúp val macro-F1 của NB (dùng 21 số + đuôi domain) tăng từ 0.46 lên 0.61, và B được chấm đúng P = 0.00 (bảng dưới).
-- **Ví dụ** (Logistic Regression và NB đã chỉnh, cả hai dùng 21 feature số + đuôi domain):
+- **Cách sửa: bỏ feature gần như hằng số.** Trước khi đưa vào NB, bỏ các cột bằng 0 ở ít nhất 99% URL train (danh sách cột bị bỏ học trên train). Với đầu vào `num`, NB còn 13/21 feature. Bước này giúp val macro-F1 của NB (đầu vào `num+tld`) tăng từ 0.46 lên 0.61. Có thể bật hoặc tắt bước này như một siêu tham số, chọn trên val. Code: `NearConstantDrop` trong `transformers.py`.
+- **Ví dụ** (NB đã chỉnh, đầu vào `num+tld`; so với Logistic Regression ở 5.2):
 
   | URL | Logistic Regression | Gaussian NB |
   |---|---|---|
@@ -466,8 +500,7 @@ Kết quả chọn trên FULL: **Logistic Regression C = 10**. Code: `grids()`, 
   | C `www.shopee.vn` | **0.80** ❌ | 0.03 ✅ |
   | C `shopee.vn` | 0.09 ✅ | 0.04 ✅ |
 
-  Logistic Regression vẫn mắc bẫy `www.` (mục 3.8), còn NB trong ví dụ này thì không. Nhưng tính trên toàn bộ val, NB vẫn kém hơn nhiều (mục 7.3): đúng ở vài ví dụ không có nghĩa là tốt hơn trên toàn bộ dữ liệu.
-- Code: `src/phishing_ml/models.py`.
+  Logistic Regression mắc bẫy `www.` (mục 3.8), còn NB trong ví dụ này thì không. Nhưng tính trên toàn bộ val, NB kém hơn nhiều (mục 7): đúng ở vài ví dụ không có nghĩa là tốt hơn trên toàn bộ dữ liệu.
 
 ---
 
@@ -475,119 +508,214 @@ Kết quả chọn trên FULL: **Logistic Regression C = 10**. Code: `grids()`, 
 
 ### 6.1 Ba tập dữ liệu, ba vai trò
 ```text
-train ──► model học tham số
-val   ──► so sánh các model / siêu tham số / ngưỡng ──► chọn 1 model, đóng băng
-test  ──► chấm điểm model đã đóng băng, MỘT lần
+train ──► model học tham số (trọng số, trung bình, phương sai, trục PCA/LDA, ...)
+val   ──► so sánh các siêu tham số (C, var_smoothing, ...) ──► chọn cấu hình tốt nhất
+test  ──► chấm điểm cấu hình đã chọn, chỉ để báo cáo
 ```
-Tại sao test chỉ được mở một lần? Nếu nhìn điểm test, sửa model, rồi nhìn lại, ta đang gián tiếp "học" trên test và con số cuối sẽ đẹp hơn thực tế. Repo tuân thủ quy tắc này cho model chính.
+Tại sao không chọn trên test? Nếu nhìn điểm test, sửa model, rồi nhìn lại, ta đang gián tiếp "học" trên test và con số cuối sẽ đẹp hơn thực tế. Trong phần giữa kì, mọi siêu tham số đều được chọn trên val; test chỉ dùng để báo cáo.
 
-### 6.2 Các metric và ví dụ về "nghịch lý accuracy"
-Mọi metric đều coi **phishing là lớp dương**. Lấy kết quả thật của model chính trên test làm ví dụ:
+### 6.2 Các metric và "nghịch lý accuracy"
+Mọi metric đều coi **phishing là lớp dương**. Lấy kết quả thật của Logistic Regression (`num+tld`, C = 1) trên test làm ví dụ:
 
 | | Đoán benign | Đoán phishing |
 |---|---|---|
-| **Thật là benign** (3,845) | TN = 3,105 | FP = 740 (báo nhầm) |
-| **Thật là phishing** (5,096) | FN = 131 (bỏ sót) | TP = 4,965 |
+| **Thật là benign** (3,845) | TN = 3,189 | FP = 656 (báo nhầm) |
+| **Thật là phishing** (5,096) | FN = 112 (bỏ sót) | TP = 4,984 |
 
 | Metric | Công thức | Ý nghĩa | Giá trị |
 |---|---|---|---|
-| Accuracy | (TP+TN) / tổng | Tỷ lệ đoán đúng | 0.903 |
-| Precision | TP / (TP+FP) | Trong các URL bị báo phishing, bao nhiêu là phishing thật | 0.870 |
-| Recall | TP / (TP+FN) | Trong các URL phishing, bắt được bao nhiêu | 0.974 |
-| Specificity | TN / (TN+FP) | Trong các URL benign, bao nhiêu được cho qua đúng | 0.808 |
-| F1 | Trung bình điều hòa của precision và recall | Cân bằng giữa báo nhầm và bỏ sót | 0.919 |
-| **macro-F1** | Trung bình F1 của lớp phishing và F1 của lớp benign | **Mỗi lớp quan trọng như nhau**, không phụ thuộc lớp nào đông hơn | 0.898 |
-| ROC-AUC | Xác suất model chấm điểm một URL phishing cao hơn một URL benign ngẫu nhiên | Chất lượng xếp hạng, không phụ thuộc ngưỡng | 0.958 |
+| Accuracy | (TP+TN) / tổng | Tỷ lệ đoán đúng | 0.914 |
+| Precision | TP / (TP+FP) | Trong các URL bị báo phishing, bao nhiêu là phishing thật | 0.884 |
+| Recall | TP / (TP+FN) | Trong các URL phishing, bắt được bao nhiêu | 0.978 |
+| Specificity | TN / (TN+FP) | Trong các URL benign, bao nhiêu được cho qua đúng | 0.829 |
+| F1 | Trung bình điều hòa của precision và recall | Cân bằng giữa báo nhầm và bỏ sót | 0.928 |
+| **macro-F1** | Trung bình F1 của lớp phishing và F1 của lớp benign | **Mỗi lớp quan trọng như nhau**, không phụ thuộc lớp nào đông hơn | 0.910 |
+| ROC-AUC | Xác suất model chấm điểm một URL phishing cao hơn một URL benign ngẫu nhiên | Chất lượng xếp hạng, không phụ thuộc ngưỡng | 0.974 |
 
-**Nghịch lý accuracy:** trên tập GOLDSILVER, val chỉ có 24 URL phishing trong 1,585 URL. Model "luôn đoán benign" đạt accuracy **98.5%**, cao hơn Random Forest (96.7%), nhưng **không bắt được URL phishing nào** (F1 = 0). Vì vậy đồ án luôn so với dummy trước, và chốt kết quả bằng **F1 và macro-F1**, không chốt bằng accuracy.
+**Nghịch lý accuracy:** trên val, dummy "luôn đoán phishing" đạt accuracy **0.785**, còn Gaussian NB (`num+tld`) chỉ đạt **0.667**. Nhìn accuracy thì dummy "tốt hơn". Nhưng dummy không nhận ra được URL benign nào, nên macro-F1 của nó chỉ **0.44**, còn NB đạt 0.61. Vì vậy đồ án luôn so với dummy, và chốt kết quả bằng **macro-F1**, không chốt bằng accuracy.
 
-### 6.3 Độ tin cậy của con số
-- **Khoảng tin cậy Clopper–Pearson** cho accuracy. Ví dụ test accuracy 0.903 có khoảng tin cậy 95% là [0.896, 0.909]. Nếu chấm trên một bộ test khác cùng kích thước, kết quả nhiều khả năng rơi trong khoảng này.
-- **Kiểm định McNemar:** khi so hai model trên cùng bộ test, chỉ xét những URL mà hai model đoán **khác nhau**. Nếu model mới đúng ở 604 URL mà model cũ sai, còn model cũ chỉ đúng ở 280 URL mà model mới sai, thì p-value rất nhỏ, nghĩa là chênh lệch không phải do may rủi.
-- **Bootstrap ghép cặp:** lấy mẫu lại bộ test 1,000 lần, mỗi lần tính chênh lệch macro-F1 giữa hai model. Ta được khoảng tin cậy của chênh lệch. Nếu cả khoảng nằm trên 0 thì model mới tốt hơn thật.
+### 6.3 Chia train:val theo các tỷ lệ 4:1, 7:3, 6:4
+Đề bài yêu cầu thử nhiều tỷ lệ chia train:val. Cách làm:
+1. **Giữ nguyên test chính thức**, để mọi tỷ lệ được chấm trên cùng một bộ test.
+2. Gộp train và val chính thức thành một khối 44,175 URL.
+3. Chia lại khối này theo tỷ lệ 4:1 (80% train), 7:3 (70%) và 6:4 (60%). Phép chia **tách theo domain** (`GroupShuffleSplit`): mọi URL cùng một domain nằm cùng một phía, để model không "nhìn thấy" domain của val khi train (giống cách tác giả dataset chia, mục 2.4).
+4. Mỗi tỷ lệ lặp lại với **5 seed ngẫu nhiên**, báo cáo trung bình ± độ lệch chuẩn, để biết kết quả có ổn định không.
 
-### 6.4 Kiểm tra trên dữ liệu ngoài
-Model đã đóng băng được chạy nguyên trạng (ngưỡng 0.5, không chỉnh gì) trên Hassan và JPCERT ([2.6](#26-dữ-liệu-ngoài-chỉ-để-kiểm-tra-không-dùng-để-train)). Đây là phép thử "model có dùng được ở chỗ khác không".
+Khác biệt quan trọng: phép chia này **ngẫu nhiên**, nên train và val thuộc cùng giai đoạn thời gian. Phép chia chính thức thì **theo thời gian** (val mới hơn train). So sánh hai cách chia giúp tách hai nguyên nhân làm điểm val thấp hơn train: overfit, và dữ liệu thay đổi theo thời gian (mục 7.4).
 
-### 6.5 Kiểm tra model có học vẹt nguồn không (leave-one-source-out)
-Vì mỗi nguồn chỉ có một nhãn ([2.2](#22-url-đến-từ-đâu-rất-quan-trọng-sẽ-quay-lại-nhiều-lần)), ta làm như sau: **bỏ hẳn một nguồn ra khỏi train**, train lại, rồi đo xem model có nhận ra URL của nguồn đó không. Nếu model thật sự hiểu phishing, điểm sẽ không giảm nhiều. Nếu điểm rơi mạnh, model đang dựa vào "phong cách" của nguồn.
+### 6.4 Kiểm tra overfit
+**Overfit** (học thuộc) là khi model rất giỏi trên train nhưng kém trên dữ liệu chưa thấy. Dấu hiệu: **chênh lệch train − val lớn**, và chênh lệch này **giảm khi tăng regularization** (C nhỏ hơn). Đồ án kiểm tra theo hai cách:
+- Quét C từ 0.01 đến 100 và xem chênh lệch train − val thay đổi thế nào (mục 7.3).
+- So chênh lệch train − val ở phép chia ngẫu nhiên với phép chia theo thời gian (mục 7.4).
 
 ---
 
-## 7. Kết quả
+## 7. Kết quả giữa kì
 
-### 7.1 Benchmark chính (10 cấu hình, chọn trên val, test mở một lần)
+Mọi số liệu trong mục này được sinh tự động bởi `python -m phishing_ml.cli models` và ghi ra `outputs/MODELS.md`, `outputs/model_*.csv`.
 
-| Câu hỏi | Kết quả |
-|---|---|
-| **RQ1** Model nào tốt nhất? | **Logistic Regression C=10**. Test: accuracy **0.903** [0.896, 0.909], F1 **0.919**, macro-F1 0.898, ROC-AUC 0.958 |
-| **RQ2** Model có tổng quát hóa không? | **Không.** Trên Hassan accuracy chỉ **0.439** (giảm 46 điểm %), specificity 0.038: gần như mọi URL hợp lệ bị báo phishing. Nguồn Tranco (benign quốc tế) chỉ đúng 30% ngay trên test nội bộ |
-| **RQ3** PCA có giúp không? | **Không.** Giữ 90% phương sai (8 thành phần): accuracy trên val 0.773 so với 0.871 khi dùng đủ 21 feature. Hướng biến thiên nhiều nhất không phải hướng phân biệt phishing ([4.2](#42-pca-phân-tích-thành-phần-chính)) |
-| **RQ4** Phân cụm có tách được phishing không? | **Không.** ARI ≈ 0 với k=2; tốt nhất 0.21 (GMM, k=4). Dữ liệu có cấu trúc cụm, nhưng các cụm khớp với nguồn dữ liệu hơn là với nhãn ([4.4](#44-phân-cụm-k-means-gmm)) |
+### 7.1 Hai mô hình trên bốn loại đầu vào
+Siêu tham số chọn trên val: Logistic Regression C = 1; Gaussian NB `var_smoothing` = 0.1, có bỏ feature gần hằng số. Số liệu là macro-F1 (hình `outputs/figures/models_macro_f1.png`).
 
-Các kết quả "không" ở trên **là kết quả có giá trị**, không phải thất bại: chúng chỉ ra chính xác dữ liệu và model hỏng ở đâu.
+| Đầu vào | Số chiều (LR / NB) | LR val | NB val | LR test | NB test |
+|---|---|---|---|---|---|
+| `num`: 21 feature số | 21 / 13 | 0.780 | 0.539 | 0.899 | 0.678 |
+| `num+tld`: + đuôi domain (one-hot) | 42 / 34 | **0.796** | 0.610 | **0.910** | 0.789 |
+| `pca`: PCA giữ 1/3 số chiều | 14 / 14 | 0.616 | 0.629 | 0.798 | 0.837 |
+| `lda`: LDA | 1 / 1 | 0.786 | **0.785** | 0.908 | **0.907** |
+| Dummy (luôn đoán phishing) | 0 | 0.440 | | 0.363 | |
 
-### 7.2 Thí nghiệm bổ sung: cách xử lý dữ liệu ảnh hưởng thế nào
-Cùng Logistic Regression C=10 trên tập FULL, chỉ thay cách xử lý dữ liệu. Δ là chênh lệch macro-F1 so với baseline trên test (khoảng tin cậy 95% bootstrap ghép cặp, p-value McNemar).
+Rút ra:
+1. **Logistic Regression tốt hơn Gaussian NB rõ rệt trên dữ liệu gốc** (`num+tld`: val 0.796 so với 0.610). NB thua vì cả hai giả định đều bị vi phạm (mục 5.3): các feature đếm không có phân phối chuẩn, và nhiều feature trùng thông tin (`url_len` và `letter_cnt` tương quan 0.95) nên bằng chứng bị cộng nhiều lần.
+2. **Thêm đuôi domain (thuộc tính category) giúp cả hai mô hình:** Logistic Regression val 0.780 → 0.796, test 0.899 → 0.910; Gaussian NB val 0.539 → 0.610.
+3. **PCA làm Logistic Regression kém hẳn** (val 0.796 → 0.616), đúng như phân tích ở 4.2: PCA giữ hướng có phương sai lớn, không phải hướng tách nhãn. Với NB, PCA lại nhích lên một chút (0.610 → 0.629): các thành phần chính không tương quan với nhau, gần với giả định độc lập của NB hơn.
+4. **LDA nén còn 1 chiều mà gần như không mất gì** với Logistic Regression (0.796 → 0.786), và **cứu Gaussian NB** (0.610 → 0.785): chỉ còn một chiều thì không còn giả định độc lập nào để vi phạm. Trên 1 chiều, cả hai mô hình chỉ còn là **một ngưỡng** trên trục LDA, nên kết quả gần như trùng nhau (khác nhau ở 101/7,266 URL val).
+5. Mọi mô hình đều hơn hẳn dummy.
 
-| Cách xử lý | Test macro-F1 | Δ so với baseline [CI95] | Hassan macro-F1 | Kết luận |
+### 7.2 Nhìn kỹ hơn: ma trận nhầm lẫn, ROC, xác suất
+Đầu vào `num+tld` (hình `outputs/figures/models_confusion_roc.png`):
+
+| Metric | LR val | NB val | LR test | NB test |
 |---|---|---|---|---|
-| Baseline: median + StandardScaler (= model chính) | 0.898 | — | 0.332 | |
-| log1p | 0.899 | +0.001 (p = 0.41) | 0.319 | Không khác biệt |
-| QuantileTransformer | 0.884 | **−0.015** (p ≈ 2e-19) | 0.372 | Kém hơn |
-| class_weight = balanced | 0.854 | −0.044 | 0.335 | Kém hơn ở ngưỡng 0.5; chỉnh ngưỡng trên val thì bằng baseline |
-| Undersampling 50/50 | 0.857 | −0.041 [−0.049, −0.033] | 0.353 | Giống `class_weight`: chỉ dịch ngưỡng |
-| PCA 95% (10 thành phần) | 0.806 | **−0.092** [−0.099, −0.084] | 0.423 | Kém hơn rõ rệt: hướng hữu ích có phương sai nhỏ (4.2) |
-| Cụm K-Means làm feature (k=8) | 0.898 | +0.000 [−0.001, +0.001] | 0.337 | Không khác biệt: cụm không mang thêm thông tin về nhãn (4.4) |
-| **TF-IDF n-gram ký tự** | **0.938** | **+0.040** [+0.033, +0.046] (p ≈ 2e-28) | 0.456 | Tốt nhất trên test |
-| **TF-IDF n-gram, bỏ `www.`** | 0.918 | +0.019 | **0.584** | Tổng quát hóa tốt nhất |
+| Accuracy | 0.876 | 0.667 | 0.914 | 0.790 |
+| Precision | 0.893 | 0.878 | 0.884 | 0.876 |
+| Recall | **0.956** | 0.669 | **0.978** | 0.735 |
+| Specificity | 0.581 | **0.660** | 0.829 | **0.862** |
+| macro-F1 | **0.796** | 0.610 | **0.910** | 0.789 |
+| ROC-AUC | **0.922** | 0.762 | **0.974** | 0.911 |
+
+Đọc bảng:
+- **Hai mô hình sai theo hai kiểu khác nhau.** Logistic Regression bắt gần hết phishing (recall 0.96 trên val) nhưng báo nhầm nhiều URL benign (654/1,561 trên val). Gaussian NB thận trọng hơn với benign (specificity cao hơn) nhưng bỏ sót 1,891/5,705 URL phishing trên val.
+- **ROC-AUC** đo chất lượng xếp hạng, không phụ thuộc ngưỡng 0.5. Logistic Regression vẫn hơn (0.922 so với 0.762 trên val), nên khoảng cách giữa hai mô hình không chỉ do chọn ngưỡng.
+- **Phân phối xác suất** (hình `outputs/figures/models_probabilities.png`): cả hai mô hình đều cho nhiều xác suất sát 0 hoặc 1 (NB 47%, LR 49% số URL val có P < 0.05 hoặc > 0.95).
+
+### 7.3 Regularization và overfit
+Quét siêu tham số, chọn theo val (số liệu `outputs/model_regularization.csv`; macro-F1, đầu vào `num+tld`):
+
+**Logistic Regression:**
+
+| C | 0.01 | 0.1 | **1** | 10 | 100 |
+|---|---|---|---|---|---|
+| Train | 0.842 | 0.865 | 0.867 | 0.867 | 0.868 |
+| Val | 0.765 | 0.793 | **0.796** | 0.795 | 0.795 |
+| Chênh train − val | +0.077 | +0.072 | +0.072 | +0.072 | +0.072 |
+
+**Gaussian Naive Bayes:**
+
+| `var_smoothing` | 1e-9 | 1e-6 | 1e-3 | **0.1** |
+|---|---|---|---|---|
+| Val, giữ mọi feature | 0.395 | 0.418 | 0.462 | 0.424 |
+| Val, bỏ feature gần hằng số | 0.605 | 0.580 | 0.568 | **0.610** |
 
 Rút ra:
-1. **Đọc trực tiếp chuỗi URL (TF-IDF) tốt hơn hẳn 21 feature đếm.**
-2. **Đổi cách scale hầu như không giúp gì.** Các feature lệch mạnh nhưng thông tin nằm ở chỗ "có hay không", không ở độ lớn. QuantileTransformer còn làm mất khoảng cách giữa các giá trị cực trị nên kém hơn.
-3. **class_weight chỉ dịch ngưỡng quyết định.** Chọn ngưỡng trên val cho cùng kết quả.
-4. **Bỏ `www.` làm điểm nội bộ giảm nhưng tổng quát hóa tăng** (specificity trên Hassan 0.22 → 0.45). Nghĩa là một phần điểm nội bộ đến từ lối tắt `www.`, và con số sau khi bỏ trung thực hơn.
-5. **Dùng cụm K-Means làm feature không giúp gì,** khớp với 4.3: cụm phản ánh nguồn dữ liệu và `www.`, những thông tin mà 21 feature đã có sẵn. **PCA thì làm hại**, vì nó bỏ đi đúng những hướng có phương sai nhỏ nhưng phân biệt được phishing.
-6. **Leave-one-source-out:** URL benign của tinnhiem được nhận đúng 93–97% khi nguồn này có trong train, nhưng chỉ **7–12%** khi bị loại khỏi train; với Tranco là 36–79% → **15–23%**. Model phụ thuộc rất nặng vào nguồn, và đó là giới hạn của chính dataset.
+- **Logistic Regression không overfit đáng kể.** Nếu có overfit, chênh lệch train − val phải giảm rõ khi tăng regularization (C nhỏ). Ở đây chênh lệch gần như không đổi (+0.077 ở C = 0.01, +0.072 ở C = 100), và C quá nhỏ còn làm val kém đi (underfit). Từ C = 1 trở lên điểm val gần như không đổi, nên chọn C = 1.
+- **Với Gaussian NB, việc bỏ feature gần hằng số quan trọng hơn nhiều so với `var_smoothing`** (+0.15 so với tối đa +0.07).
+- Vậy chênh lệch +0.07 của Logistic Regression đến từ đâu? Mục 7.4 trả lời.
 
-Thí nghiệm này chạy **sau khi** test đã mở cho model chính, nên được trình bày như một thí nghiệm thứ hai và không thay model chính.
+### 7.4 Chia train:val theo 4:1, 7:3, 6:4
+Cách làm ở mục 6.3. Kết quả với đầu vào `num+tld`, macro-F1 trung bình ± độ lệch chuẩn qua 5 seed (hình `outputs/figures/models_split_ratios.png`):
 
-### 7.3 Logistic Regression và Gaussian Naive Bayes (giữa kì)
-Hai model, bốn loại đầu vào. Siêu tham số chọn trên val (Logistic Regression `C` = 1; NB `var_smoothing` = 0.1 và bỏ feature gần hằng số). Mọi bước xử lý chỉ học trên train. Chi tiết: `outputs/MODELS.md`. Chạy riêng: `python -m phishing_ml.cli models` (≈1 phút).
-
-| Đầu vào | Số chiều (LR / NB) | LR val macro-F1 | NB val macro-F1 | LR test macro-F1 | NB test macro-F1 |
-|---|---|---|---|---|---|
-| 21 feature số | 21 / 13 | 0.780 | 0.539 | 0.899 | 0.678 |
-| 21 số + đuôi domain (one-hot) | 42 / 34 | **0.796** | 0.610 | **0.910** | 0.789 |
-| → PCA giữ 1/3 số chiều | 14 / 14 | 0.616 | 0.629 | 0.798 | 0.837 |
-| → LDA | 1 / 1 | 0.786 | **0.785** | 0.908 | **0.907** |
+| Tỷ lệ | Số URL train / val | LR train | LR val | LR test | NB val | NB test |
+|---|---|---|---|---|---|---|
+| 4:1 | 35,077 / 9,098 | 0.856 ± 0.003 | 0.870 ± 0.011 | 0.909 | 0.740 ± 0.027 | 0.798 |
+| 7:3 | 30,665 / 13,510 | 0.856 ± 0.005 | 0.866 ± 0.010 | 0.910 | 0.737 ± 0.027 | 0.798 |
+| 6:4 | 26,173 / 18,002 | 0.853 ± 0.007 | 0.867 ± 0.008 | 0.910 | 0.741 ± 0.025 | 0.796 |
 
 Rút ra:
-1. **Logistic Regression tốt hơn Gaussian NB** trên dữ liệu gốc. NB thua vì giả định độc lập và phân phối chuẩn đều bị vi phạm (mục 5.6). Ma trận nhầm lẫn và ROC: `outputs/figures/models_confusion_roc.png`.
-2. **Thêm đuôi domain giúp cả hai model:** Logistic Regression test 0.899 → 0.910.
-3. **PCA làm Logistic Regression kém hẳn** (0.796 → 0.616 trên val), đúng như phân tích ở 4.2.
-4. **LDA nén còn 1 chiều mà gần như không mất gì** với Logistic Regression, và **cứu Gaussian NB** (0.610 → 0.785): chỉ còn một chiều thì không còn gì để vi phạm giả định độc lập. Trên 1 chiều, cả hai model chỉ còn là một ngưỡng, nên kết quả gần như trùng nhau.
-5. **Không có overfit đáng kể:** chênh lệch train−val của Logistic Regression gần như không đổi dù regularization mạnh hay yếu (+0.077 ở C = 0.01, +0.072 ở C = 100). Chênh lệch đó đến từ việc val được thu thập ở giai đoạn sau và có tỷ lệ phishing khác train.
+- **Tỷ lệ chia gần như không ảnh hưởng.** Bớt train từ 80% xuống 60% không làm giảm điểm: hơn 26,000 URL đã đủ cho các mô hình ít tham số này. Độ lệch chuẩn giữa các seed nhỏ (≈0.01 với Logistic Regression), nên kết quả ổn định.
+- **Xác nhận không overfit.** Khi val được chia ngẫu nhiên (cùng giai đoạn với train), val của Logistic Regression còn nhỉnh hơn train một chút (chênh lệch ≈ −0.01). Chênh lệch +0.07 ở phép chia chính thức vì vậy đến từ việc **dữ liệu thay đổi theo thời gian** (val được thu thập ở giai đoạn sau, có tỷ lệ phishing khác train), không phải từ học thuộc.
+- **Chia ngẫu nhiên cho kết quả lạc quan hơn:** val ≈ 0.87 so với 0.80 khi chia theo thời gian. Nếu chỉ chia ngẫu nhiên, ta sẽ đánh giá mô hình tốt hơn thực tế. Vì vậy mô hình vẫn được chọn trên val theo thời gian.
+- **Thứ hạng hai mô hình không đổi** ở mọi tỷ lệ.
 
-Lưu ý: test chỉ được dùng để báo cáo kết quả cuối, không dùng để chọn model hay siêu tham số.
+Bảng đủ 2 mô hình × 4 đầu vào × 3 tỷ lệ: `outputs/MODELS.md` mục 4.
 
-**Chia train:val theo 4:1, 7:3, 6:4.** Đề bài yêu cầu thử nhiều tỷ lệ chia. Gộp train và val chính thức (44,175 URL), chia lại ngẫu nhiên theo ba tỷ lệ, **tách theo domain** (mọi URL cùng domain nằm cùng một phía, tránh rò rỉ), mỗi tỷ lệ chạy 5 seed. Test chính thức giữ nguyên. Kết quả với đầu vào 21 số + đuôi domain (trung bình ± độ lệch chuẩn qua 5 seed):
-
-| Tỷ lệ | Số URL train / val | LR val | LR test | NB val | NB test |
-|---|---|---|---|---|---|
-| 4:1 | 35,077 / 9,098 | 0.870 ± 0.011 | 0.909 | 0.740 ± 0.027 | 0.798 |
-| 7:3 | 30,665 / 13,510 | 0.866 ± 0.010 | 0.910 | 0.737 ± 0.027 | 0.798 |
-| 6:4 | 26,173 / 18,002 | 0.867 ± 0.008 | 0.910 | 0.741 ± 0.025 | 0.796 |
-
-- **Tỷ lệ chia gần như không ảnh hưởng:** bớt train từ 80% xuống 60% không làm giảm điểm. Hơn 26,000 URL là đủ cho các model tuyến tính ít tham số này.
-- **Không overfit:** khi val được chia ngẫu nhiên (cùng giai đoạn với train), val macro-F1 của Logistic Regression còn nhỉnh hơn train (chênh lệch −0.01). Chênh lệch +0.07 ở phép chia theo thời gian vì vậy đến từ việc dữ liệu thay đổi theo thời gian, không phải overfit.
-- **Chia ngẫu nhiên cho kết quả lạc quan hơn:** val 0.87 so với 0.80 khi chia theo thời gian. Đây là lý do model chính vẫn được chọn trên val theo thời gian.
-
-Bảng đủ 2 model × 4 đầu vào × 3 tỷ lệ: `outputs/MODELS.md` mục 4, hình `outputs/figures/models_split_ratios.png`.
+### 7.5 Kết luận giữa kì
+1. **Logistic Regression** với 21 feature số + one-hot đuôi domain là cấu hình tốt nhất: test macro-F1 0.910, ROC-AUC 0.974.
+2. **Gaussian Naive Bayes** kém hơn vì giả định độc lập và phân phối chuẩn bị vi phạm. Hai cách giúp NB: bỏ feature gần hằng số (0.46 → 0.61 trên val) và giảm chiều bằng LDA (0.61 → 0.785).
+3. **LDA tốt hơn PCA** cho bài toán này: LDA dùng nhãn nên giữ đúng hướng tách lớp; PCA giữ hướng phương sai lớn, vốn không phải hướng phân biệt phishing.
+4. **Không có overfit đáng kể.** Khoảng cách train − val đến từ dữ liệu thay đổi theo thời gian.
+5. **Giới hạn của dữ liệu:** dữ liệu tự nhóm theo nguồn thu thập (4.4), và một phần lớn sức mạnh của feature số đến từ dấu vết `www.` (3.8, 4.1). Ví dụ C cho thấy hậu quả: Logistic Regression báo nhầm `www.shopee.vn` là phishing.
 
 ---
 
-## 8. Cấu trúc repo và bản đồ code
+## 8. Đối chiếu với yêu cầu giữa kì
+
+| Yêu cầu của đề | Đã làm ở đâu |
+|---|---|
+| Mô tả cấu trúc dữ liệu (các cột, số bản ghi), nguồn dữ liệu | 2.1–2.4 |
+| Thống kê mô tả, tỷ lệ nhãn | 2.6, `outputs/DATA_ANALYSIS.md` mục A0 |
+| Xử lý dữ liệu lỗi, thiếu, trùng | 3.1, 3.6 |
+| Thuộc tính category → one-hot | 3.5 |
+| Chuẩn hóa dữ liệu và mô tả dữ liệu sau chuẩn hóa | 3.7, 2.6 |
+| Ít nhất 2 phương pháp giảm chiều | PCA (4.2), LDA (4.3) |
+| Vẽ từng cặp thành phần chính, phương sai giải thích | 4.2: `pca_pairs.png`, `pca_explained_variance.png` |
+| Phân cụm, trực quan hóa (màu = cụm, hình dạng = nhãn) | 4.4: `cluster_scatter.png` |
+| Ít nhất 2 mô hình (sinh / phân biệt, tuyến tính / phi tuyến) | 5: Logistic Regression, Gaussian Naive Bayes |
+| So sánh dữ liệu gốc và dữ liệu đã giảm chiều | 7.1 |
+| Chia train:val theo 4:1, 7:3, 6:4 | 6.3, 7.4 |
+| Kiểm tra overfit, regularization | 6.4, 7.3, 7.4 |
+| Mã nguồn, hướng dẫn chạy | `src/`, mục [Cài đặt và chạy](#cài-đặt-và-chạy) |
+
+---
+
+# Phần II. Cuối kì
+
+*Sẽ bổ sung.*
+
+---
+
+# Thông tin chung
+
+## Phụ lục A. Các thí nghiệm làm thêm
+
+Các thí nghiệm dưới đây được làm trước phần giữa kì, nằm ngoài yêu cầu của đề. Code và kết quả vẫn được giữ trong repo (`pipeline.py`, `experiments.py`; chạy bằng `python -m phishing_ml.cli run`).
+
+### A.1 Benchmark ban đầu: Logistic Regression, Random Forest, Linear SVM
+- **Cấu hình:** 10 cấu hình (dummy; Logistic Regression C = 0.1, 1, 10; Random Forest 200 cây với 3 bộ `max_depth`/`min_samples_leaf`; Linear SVM C = 0.1, 1, 10), trên **21 feature số** chỉ qua median + `StandardScaler` (không `log1p`, không đuôi domain). Chọn trên val, đóng băng, chấm test đúng một lần.
+- **Random Forest:** xây 200 **cây quyết định**. Mỗi cây là chuỗi câu hỏi có/không kiểu "`digit_cnt` > 3?" → "`tld_len` ≤ 2?" → … Mỗi cây học trên một phần dữ liệu ngẫu nhiên, kết quả cuối theo đa số phiếu. Bắt được quan hệ phi tuyến, không cần chuẩn hóa.
+- **Linear SVM:** tìm siêu phẳng chia hai lớp sao cho **khoảng cách từ siêu phẳng tới các điểm gần nhất** là lớn nhất.
+- **Kết quả:** chọn **Logistic Regression C = 10**. Test: accuracy 0.903 [khoảng tin cậy 95%: 0.896, 0.909], F1 0.919, macro-F1 0.898, ROC-AUC 0.958. Chi tiết: `outputs/DECISION.md`, `outputs/QUICK_RESULTS.md`.
+- **Tập `GOLDSILVER`** (chỉ tier gold và silver, mục 2.3): val chỉ có 24 URL phishing trong 1,585 URL. Model "luôn đoán benign" đạt accuracy 98.5%, cao hơn Random Forest (96.7%), nhưng không bắt được URL phishing nào (F1 = 0).
+
+### A.2 Kiểm tra trên dữ liệu ngoài
+Model của A.1 được chạy nguyên trạng (ngưỡng 0.5) trên hai bộ dữ liệu **hoàn toàn độc lập**, không bao giờ dùng để train hay tinh chỉnh:
+- **Hassan**: 340,000 URL quốc tế, 50% phishing / 50% hợp lệ (năm 2023).
+- **JPCERT**: 14,775 URL phishing do CERT Nhật Bản xác minh, nửa đầu 2025. Bộ này chỉ có phishing nên chỉ đo được recall.
+
+**Kết quả:** trên Hassan accuracy chỉ **0.439** (giảm 46 điểm %), specificity 0.038: gần như mọi URL hợp lệ bị báo phishing. Một lý do chính là `www.` (mục 3.8): 72% URL hợp lệ trong Hassan có `www.`. Model chưa tổng quát hóa ra ngoài PhishVN.
+
+### A.3 Các cách xử lý dữ liệu khác
+Cùng Logistic Regression C = 10, chỉ thay cách xử lý dữ liệu. Δ là chênh lệch macro-F1 so với baseline trên test (khoảng tin cậy 95% bootstrap ghép cặp, p-value McNemar). Chi tiết: `outputs/EXPERIMENTS.md`.
+
+| Cách xử lý | Làm gì | Test macro-F1 | Δ so với baseline | Hassan macro-F1 |
+|---|---|---|---|---|
+| Baseline | median + StandardScaler | 0.898 | — | 0.332 |
+| log1p | `log(1 + x)` trước khi chuẩn hóa | 0.899 | +0.001 (p = 0.41) | 0.319 |
+| QuantileTransformer | Thay giá trị bằng thứ hạng, ép về phân phối chuẩn | 0.884 | −0.015 | 0.372 |
+| class_weight = balanced | Phạt lỗi trên lớp benign nặng hơn | 0.854 | −0.044 | 0.335 |
+| Undersampling 50/50 | Bỏ bớt ngẫu nhiên URL phishing trong train | 0.857 | −0.041 | 0.353 |
+| PCA 95% (10 thành phần) | Thay 21 feature bằng thành phần chính | 0.806 | −0.092 | 0.423 |
+| Cụm K-Means làm feature (k = 8) | Thêm 8 cột 0/1 "URL thuộc cụm nào" | 0.898 | +0.000 | 0.337 |
+| **TF-IDF n-gram ký tự** | Cắt URL thành mọi đoạn 2–5 ký tự, đếm và đánh trọng số | **0.938** | **+0.040** | 0.456 |
+| **TF-IDF n-gram, bỏ `www.`** | Như trên, sau khi xóa `www.` ở đầu host | 0.918 | +0.019 | **0.584** |
+
+Rút ra: đọc trực tiếp chuỗi URL (TF-IDF) tốt hơn 21 feature đếm; đổi cách scale hầu như không giúp gì; `class_weight` và undersampling chỉ dịch ngưỡng quyết định; bỏ `www.` làm điểm nội bộ giảm nhưng tổng quát hóa tăng (specificity trên Hassan 0.22 → 0.45).
+
+Thí nghiệm này chạy **sau khi** test đã mở cho model của A.1, nên được trình bày như một thí nghiệm thứ hai và không thay model đó.
+
+### A.4 Leave-one-source-out: model có học vẹt nguồn không?
+Vì mỗi nguồn chỉ có một nhãn (mục 2.2): **bỏ hẳn một nguồn ra khỏi train**, train lại, rồi đo xem model có nhận ra URL của nguồn đó không. URL benign của tinnhiem được nhận đúng 93–97% khi nguồn này có trong train, nhưng chỉ **7–12%** khi bị loại khỏi train; với Tranco là 36–79% → **15–23%**. Model phụ thuộc rất nặng vào nguồn, và đó là giới hạn của chính dataset.
+
+### A.5 Công cụ đo độ tin cậy của con số
+- **Khoảng tin cậy Clopper–Pearson** cho accuracy: nếu chấm trên một bộ test khác cùng kích thước, kết quả nhiều khả năng rơi trong khoảng này.
+- **Kiểm định McNemar:** khi so hai model trên cùng bộ test, chỉ xét những URL mà hai model đoán **khác nhau**, để biết chênh lệch có phải do may rủi.
+- **Bootstrap ghép cặp:** lấy mẫu lại bộ test 1,000 lần, mỗi lần tính chênh lệch macro-F1 giữa hai model, để được khoảng tin cậy của chênh lệch.
+
+Code: `src/phishing_ml/evaluate.py`.
+
+---
+
+## Cấu trúc repo và bản đồ code
 
 ```text
 Project/
@@ -595,49 +723,46 @@ Project/
 ├── pyproject.toml                ← thư viện cần cài (có pin version), cấu hình pytest/ruff
 ├── src/phishing_ml/
 │   ├── cli.py                    ← lệnh chạy: run, analysis, models, experiments, fetch-external
-│   ├── features.py               ← URL → 21 feature            (mục 3.2–3.3)
-│   ├── preprocess.py             ← imputer → scaler → model     (mục 3.5–3.6)
-│   ├── pipeline.py               ← toàn bộ benchmark chính      (mục 5–7.1)
-│   ├── experiments.py            ← thí nghiệm bổ sung          (mục 3.7–3.8, 7.2)
-│   ├── analysis.py               ← thống kê mô tả, chọn feature, PCA, LDA, phân cụm (mục 2.7, 3.9, 4)
-│   ├── models.py                 ← Logistic Regression vs Gaussian Naive Bayes (mục 5.6, 7.3)
-│   ├── transformers.py           ← cụm K-Means làm feature, undersampling, bỏ feature gần hằng số
-│   ├── evaluate.py               ← metric + khoảng tin cậy      (mục 6.2–6.3)
+│   ├── features.py               ← URL → 21 feature                       (mục 3.2–3.3)
+│   ├── analysis.py               ← thống kê mô tả, chọn feature, PCA, LDA, phân cụm (mục 2.6, 3.5, 4)
+│   ├── models.py                 ← Logistic Regression vs Gaussian NB, tỷ lệ chia (mục 3.5–3.7, 5–7)
+│   ├── transformers.py           ← bỏ feature gần hằng số, cụm K-Means làm feature, undersampling
+│   ├── pipeline.py               ← nối mọi bước; benchmark ban đầu       (Phụ lục A.1–A.2)
+│   ├── preprocess.py             ← imputer → scaler → model cho benchmark ban đầu
+│   ├── experiments.py            ← các cách xử lý khác, leave-one-source-out (Phụ lục A.3–A.4)
+│   ├── evaluate.py               ← metric + khoảng tin cậy               (Phụ lục A.5)
 │   └── download.py               ← tải dữ liệu Hassan + JPCERT
 ├── tests/                        ← test tự động (pytest)
 ├── data/                         ← dữ liệu (CSV không có trong git)
 │   ├── phishvn/                  ← PhishVN: README, docs/, MANIFEST.txt, data/*.csv
 │   └── external/                 ← Hassan + JPCERT
 ├── outputs/                      ← mọi kết quả (sinh tự động, đừng sửa tay)
-│   ├── DECISION.md               ← kết luận benchmark chính
-│   ├── QUICK_RESULTS.md          ← số liệu theo từng bước
-│   ├── EXPERIMENTS.md            ← thí nghiệm bổ sung
-│   ├── DATA_ANALYSIS.md          ← mô tả và phân tích dữ liệu (thống kê, chọn feature, PCA, LDA, phân cụm)
-│   ├── MODELS.md                 ← Logistic Regression vs Gaussian Naive Bayes
+│   ├── DATA_ANALYSIS.md          ← giữa kì: mô tả và phân tích dữ liệu
+│   ├── MODELS.md                 ← giữa kì: Logistic Regression vs Gaussian Naive Bayes
+│   ├── DECISION.md, QUICK_RESULTS.md ← phụ lục: benchmark ban đầu
+│   ├── EXPERIMENTS.md            ← phụ lục: các cách xử lý khác
 │   ├── *.csv                     ← bảng số liệu
 │   └── figures/                  ← hình
 └── archive/phiusiil/             ← thí nghiệm cũ trên dataset UCI PhiUSIIL (không thuộc đề tài chính)
 ```
 
-`run_pipeline()` ở cuối `pipeline.py` là nơi nối mọi bước lại. Đọc hàm này trước, rồi nhảy vào từng hàm nó gọi:
+`run_pipeline()` ở cuối `pipeline.py` là nơi nối mọi bước lại:
 
 | # | Hàm | Làm gì | Ghi ra (`outputs/`) |
 |---|---|---|---|
 | 0 | `missing_inputs` | Kiểm tra đủ file dữ liệu; thiếu thì dừng và in ra file nào thiếu | — |
 | 1 | `load_frames` | Đọc 2 file CSV, ghép `source`/`scenario` vào | — |
-| 2 | `run_audit` | Kiểm tra dữ liệu (mục 3.1) | `feature_audit.csv` |
-| 3 | `run_quick` | Train 10 cấu hình, chọn trên val (5.5) | `quick_val_*.csv` |
-| 4 | `run_final_test` | Chấm model đã chọn trên test một lần; phân tích theo nguồn, tier, loại giả mạo | `classification_metrics.csv`, `test_by_*.csv` |
-| 5 | `run_external` | Chấm trên Hassan, JPCERT (6.4) | `external_metrics.csv` |
-| 6 | `run_pca_cluster` | PCA, K-Means, GMM cho RQ3–RQ4 (7.1) | `pca_results.csv`, `clustering_results.csv` |
-| 7 | `run_figures`, `write_reports` | Vẽ hình, viết báo cáo | `figures/`, `DECISION.md`, `QUICK_RESULTS.md` |
-| 8 | `run_data_analysis` → `analysis.py` | Phân tích dữ liệu (mục 4). Bỏ qua khi `--mode quick` | `DATA_ANALYSIS.md`, `feature_*.csv`, `pca_*.csv`, `clustering_*.csv`, `cluster_profiles.csv` |
-| 9 | `run_model_comparison` → `models.py` | Logistic Regression vs Gaussian NB (7.3). Bỏ qua khi `--mode quick` | `MODELS.md`, `model_comparison.csv`, `model_regularization.csv`, `model_split_ratios*.csv` |
-| 10 | `run_supplementary` → `experiments.py` | Thí nghiệm bổ sung (7.2). Bỏ qua khi `--mode quick` | `EXPERIMENTS.md` và các CSV, hình đi kèm |
+| 2 | `run_audit` | Kiểm tra dữ liệu (3.1) | `feature_audit.csv` |
+| 3 | `run_quick`, `run_final_test` | Benchmark ban đầu (A.1) | `quick_val_*.csv`, `classification_metrics.csv`, `test_by_*.csv` |
+| 4 | `run_external` | Dữ liệu ngoài (A.2) | `external_metrics.csv` |
+| 5 | `run_pca_cluster`, `run_figures`, `write_reports` | PCA, phân cụm, hình và báo cáo của benchmark ban đầu | `pca_results.csv`, `clustering_results.csv`, `DECISION.md`, `QUICK_RESULTS.md` |
+| 6 | `run_data_analysis` → `analysis.py` | **Giữa kì:** mô tả và phân tích dữ liệu (2.6, 4). Bỏ qua khi `--mode quick` | `DATA_ANALYSIS.md`, `data_description.csv`, `feature_*.csv`, `pca_*.csv`, `lda_coefficients.csv`, `clustering_*.csv` |
+| 7 | `run_model_comparison` → `models.py` | **Giữa kì:** hai mô hình, tỷ lệ chia (5–7). Bỏ qua khi `--mode quick` | `MODELS.md`, `model_comparison.csv`, `model_regularization.csv`, `model_split_ratios*.csv` |
+| 8 | `run_supplementary` → `experiments.py` | Các cách xử lý khác (A.3–A.4). Bỏ qua khi `--mode quick` | `EXPERIMENTS.md` và các CSV, hình đi kèm |
 
 ---
 
-## 9. Cài đặt và chạy
+## Cài đặt và chạy
 
 Cần Python ≥ 3.11, chỉ cần CPU.
 
@@ -649,44 +774,47 @@ pip install -e ".[dev]"
 
 **Chuẩn bị dữ liệu** (dữ liệu không có trong git):
 1. Tải PhishVN (open tier) từ Mendeley, DOI `10.17632/b97hxbxtpd.4`. Giải nén sao cho có `data/phishvn/data/vn_compphish.csv` và `data/phishvn/data/dataset_url.csv`. Có thể kiểm tra mã hash bằng `data/phishvn/MANIFEST.txt`.
-2. Tải dữ liệu ngoài: `python -m phishing_ml.cli fetch-external`
+2. (Chỉ cần cho Phụ lục A.2) Tải dữ liệu ngoài: `python -m phishing_ml.cli fetch-external`
 
-**Chạy:**
+**Chạy phần giữa kì:**
 ```bash
-python -m phishing_ml.cli run --mode quick   # benchmark chính, ≈1 phút
-python -m phishing_ml.cli run                # + PCA, phân cụm, phân tích dữ liệu, thí nghiệm bổ sung, ≈8 phút
-python -m phishing_ml.cli analysis           # chỉ mô tả và phân tích dữ liệu (thống kê, chọn feature, PCA, LDA, phân cụm), ≈2 phút
-python -m phishing_ml.cli models             # chỉ so sánh Logistic Regression và Gaussian Naive Bayes (kèm 3 tỷ lệ chia), ≈1 phút
-python -m phishing_ml.cli experiments        # chỉ thí nghiệm bổ sung (13 cách xử lý), ≈4 phút
+python -m phishing_ml.cli analysis           # mô tả và phân tích dữ liệu (mục 2.6, 4), ≈2 phút
+python -m phishing_ml.cli models             # Logistic Regression vs Gaussian NB, 3 tỷ lệ chia (mục 5–7), ≈1 phút
 ```
-Kết quả ghi đè vào `outputs/`. Seed cố định (42), nên chạy lại ra cùng số liệu (chỉ cột thời gian chạy `fit_s` thay đổi). Nếu thiếu dữ liệu, lệnh in `BLOCKED` kèm danh sách file thiếu.
+
+**Chạy mọi thứ, kể cả phụ lục:**
+```bash
+python -m phishing_ml.cli run --mode quick   # chỉ benchmark ban đầu (A.1–A.2), ≈1 phút
+python -m phishing_ml.cli run                # tất cả: benchmark, phân tích dữ liệu, hai mô hình, thí nghiệm bổ sung, ≈10 phút
+python -m phishing_ml.cli experiments        # chỉ các cách xử lý khác (A.3–A.4), ≈4 phút
+```
+Kết quả ghi đè vào `outputs/`. Seed cố định (42), nên chạy lại ra cùng số liệu (chỉ cột thời gian chạy thay đổi). Nếu thiếu dữ liệu, lệnh in `BLOCKED` kèm danh sách file thiếu.
 
 **Kiểm thử:** `pytest -q` và `ruff check .`
 
 ---
 
-## 10. Đọc tiếp ở đâu
+## Đọc tiếp ở đâu
 
 | Muốn biết | Đọc |
 |---|---|
-| Kết luận đầy đủ của benchmark chính | `outputs/DECISION.md` |
-| Số liệu từng bước, phân tích theo nguồn và tier | `outputs/QUICK_RESULTS.md`, `outputs/test_by_*.csv` |
-| Mô tả và phân tích dữ liệu: thống kê, đuôi domain, chọn feature, PCA, LDA, phân cụm | `outputs/DATA_ANALYSIS.md` |
-| Logistic Regression vs Gaussian Naive Bayes | `outputs/MODELS.md` |
-| Chi tiết thí nghiệm tiền xử lý, `www.`, leave-one-source-out | `outputs/EXPERIMENTS.md` |
-| Hình | `outputs/figures/`, nên xem trước: `internal_vs_external_gap.png`, `source_bias.png`, `preprocessing_ablation.png`, `leave_one_source_out.png` |
+| Giữa kì: mô tả và phân tích dữ liệu (thống kê, đuôi domain, chọn feature, PCA, LDA, phân cụm) | `outputs/DATA_ANALYSIS.md` |
+| Giữa kì: Logistic Regression vs Gaussian Naive Bayes, regularization, tỷ lệ chia | `outputs/MODELS.md` |
+| Hình giữa kì, nên xem trước | `outputs/figures/`: `pca_pairs.png`, `lda_projection.png`, `cluster_scatter.png`, `models_macro_f1.png`, `models_confusion_roc.png`, `models_split_ratios.png` |
+| Benchmark ban đầu, phân tích theo nguồn và tier | `outputs/DECISION.md`, `outputs/QUICK_RESULTS.md`, `outputs/test_by_*.csv` |
+| Các cách xử lý khác, `www.`, leave-one-source-out | `outputs/EXPERIMENTS.md` |
 | Dataset được xây dựng thế nào, nhiễu nhãn ra sao | `data/phishvn/README.md`, `data/phishvn/docs/datasheet.md` |
 | Vì sao không dùng dataset UCI PhiUSIIL | `archive/phiusiil/README.md` |
 
 ---
 
-## 11. Câu hỏi thường gặp
+## Câu hỏi thường gặp
 
-**Accuracy 90% có thấp không?** Không, đó là con số trung thực: chia theo thời gian, không trùng domain, đã bỏ `is_https`. Dataset UCI PhiUSIIL cho 100%, nhưng con số đó đến từ leakage, và ra dữ liệu thật chỉ còn 50% (xem `archive/phiusiil/`).
+**Accuracy 91% có thấp không?** Không, đó là con số trung thực: chia theo thời gian, không trùng domain, đã bỏ `is_https`. Dataset UCI PhiUSIIL cho 100%, nhưng con số đó đến từ leakage, và ra dữ liệu thật chỉ còn 50% (xem `archive/phiusiil/`).
 
-**Vì sao không dùng luôn TF-IDF làm model chính?** Vì nó được phát hiện **sau khi** test đã mở cho model chính. Đổi model chính dựa trên điểm test là vi phạm quy tắc ở 6.1. TF-IDF được báo cáo riêng như một thí nghiệm thứ hai.
+**Vì sao điểm val thấp hơn test?** Ba tập được thu thập ở ba giai đoạn khác nhau (mục 2.4) và có tỷ lệ nhãn khác nhau: val 78.5% phishing, test 57% (mục 2.6). Chỗ khác biệt nằm ở lớp benign: Logistic Regression cho qua đúng 58% URL benign trên val nhưng 83% trên test (mục 7.2). Vì vậy so sánh mô hình phải dựa trên cùng một tập, không so điểm val với điểm test.
 
-**Muốn thêm model hoặc cách xử lý mới?** Model: thêm vào `grids()` trong `pipeline.py`. Cách xử lý: thêm một mục vào `build_variants()` trong `experiments.py`. Luôn chọn trên val.
+**Muốn thêm mô hình vào phần so sánh?** Thêm một nhánh trong `make_model()` ở `src/phishing_ml/models.py`, rồi thêm tên mô hình vào vòng lặp của `run_comparison()`. Luôn chọn siêu tham số trên val.
 
 **Nhãn là gì?** `1` = phishing, `0` = benign. Lớp dương (dùng để tính precision, recall, F1) luôn là phishing.
 
@@ -694,5 +822,5 @@ Kết quả ghi đè vào `outputs/`. Seed cố định (42), nên chạy lại 
 
 ## Nguồn dữ liệu
 - **PhishVN v3.1.0** (CC BY 4.0): Mendeley DOI `10.17632/b97hxbxtpd.4`. Cách trích dẫn: `data/phishvn/CITATION.cff`.
-- **Hassan-Albattra `balanced_urls.csv`** (MIT): chỉ dùng để đánh giá ngoài.
-- **JPCERTCC `phishurl-list`** (2025-01 đến 2025-06): chỉ dùng để đo recall.
+- **Hassan-Albattra `balanced_urls.csv`** (MIT): chỉ dùng để đánh giá ngoài (Phụ lục A.2).
+- **JPCERTCC `phishurl-list`** (2025-01 đến 2025-06): chỉ dùng để đo recall (Phụ lục A.2).
