@@ -61,3 +61,37 @@ def test_models_tld_onehot_handles_unseen_suffix():
         new = tr.iloc[:2].copy()
         new['tld'] = ['never-seen', 'gov.vn']
         assert m.predict_proba(new).shape == (2, 2)
+
+
+def test_numeric_variants_raw_is_identity_and_log_std_is_default():
+    from phishing_ml.models import _numeric
+    X = pd.DataFrame({'a': [0.0, 1.0, 9.0], 'b': [2.0, 2.0, 5.0]})
+    assert np.allclose(_numeric(variant='raw').fit_transform(X), X.to_numpy())
+    z = _numeric().fit_transform(X)
+    assert np.allclose(z.mean(0), 0) and np.allclose(z.std(0), 1)
+    assert np.allclose(_numeric(variant='log').fit_transform(X), np.log1p(X.to_numpy()))
+
+
+def test_gaussian_nb_is_invariant_to_feature_scaling():
+    # Why StandardScaler is not needed by Gaussian NB in theory: x -> a*x + b only rescales mean/variance.
+    from sklearn.naive_bayes import GaussianNB
+    rng = np.random.RandomState(0)
+    X = np.vstack([rng.normal(0, 1, (200, 3)), rng.normal(1, 2, (200, 3))])
+    y = np.r_[np.zeros(200), np.ones(200)]
+    a, b = np.array([100.0, 0.01, 7.0]), np.array([5.0, -3.0, 0.0])
+    p1 = GaussianNB(var_smoothing=1e-15).fit(X, y).predict_proba(X)
+    p2 = GaussianNB(var_smoothing=1e-15).fit(X * a + b, y).predict_proba(X * a + b)
+    assert np.allclose(p1, p2)
+
+
+def test_lda_direction_matches_fisher_formula():
+    # Fisher: w ∝ S_w^-1 (mu1 - mu0); sklearn's LDA projection must be the same axis.
+    from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+    rng = np.random.RandomState(1)
+    cov = [[2.0, 0.8, 0.0], [0.8, 1.0, 0.3], [0.0, 0.3, 0.5]]
+    X = np.vstack([rng.multivariate_normal([0, 0, 0], cov, 300), rng.multivariate_normal([1, 2, 0.5], cov, 300)])
+    y = np.r_[np.zeros(300), np.ones(300)]
+    Sw = sum(np.cov(X[y == c].T) * ((y == c).sum() - 1) for c in (0, 1))
+    w = np.linalg.solve(Sw, X[y == 1].mean(0) - X[y == 0].mean(0))
+    z = LinearDiscriminantAnalysis().fit(X, y).transform(X)[:, 0]
+    assert abs(np.corrcoef(X @ w, z)[0, 1]) > 0.9999

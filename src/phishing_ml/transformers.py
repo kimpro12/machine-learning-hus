@@ -1,7 +1,7 @@
 """Small sklearn-compatible transformers used by the preprocessing experiments.
 
 Every transformer learns its parameters in `fit` (train split only, enforced by
-sklearn Pipelines) and applies them unchanged in `transform` (val/test/external).
+sklearn Pipelines) and applies them unchanged in `transform` (val/test).
 """
 from __future__ import annotations
 

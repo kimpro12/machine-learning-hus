@@ -13,6 +13,8 @@ scored once per configuration for the final comparison (not used to choose anyth
 
 Split ratios: the official train+val pool is re-split train:val = 4:1, 7:3, 6:4
 (group-aware by registered domain, 5 random seeds each); the official test stays fixed.
+Preprocessing ablation: the numeric block is swapped for raw / StandardScaler only / log1p only /
+log1p + StandardScaler / Yeo-Johnson, each model re-tuned on val (why log1p + StandardScaler).
 Report: outputs/MODELS.md.
 """
 from __future__ import annotations
@@ -22,6 +24,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.stats import skew
 from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
@@ -33,7 +36,7 @@ from sklearn.metrics import (
 )
 from sklearn.naive_bayes import GaussianNB
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, PowerTransformer, StandardScaler
 
 from .features import PHISHVN_FEATURES as FEATS
 from .transformers import NearConstantDrop
@@ -52,13 +55,28 @@ INPUT_DESC = {
 MODEL_DESC = {'logreg': 'Logistic Regression', 'gnb': 'Gaussian Naive Bayes'}
 RATIOS = {'4:1': 0.2, '7:3': 0.3, '6:4': 0.4}   # name -> val share of the train+val pool
 RATIO_SEEDS = range(5)
+PREP_VARIANTS = {   # name -> description; 'log+std' is the pipeline used everywhere else
+    'raw': 'không biến đổi',
+    'std': 'chỉ StandardScaler',
+    'log': 'chỉ log1p',
+    'log+std': 'log1p + StandardScaler (đang dùng)',
+    'yj': 'Yeo–Johnson (PowerTransformer)',
+}
 
 
-def _numeric(drop_rare: bool = False) -> Pipeline:
+def _numeric(drop_rare: bool = False, variant: str = 'log+std') -> Pipeline:
     steps = [('impute', SimpleImputer(strategy='median'))]
     if drop_rare:
         steps.append(('drop_rare', NearConstantDrop(0.99)))
-    return Pipeline(steps + [('log1p', FunctionTransformer(np.log1p)), ('scale', StandardScaler())])
+    if variant in ('log', 'log+std'):
+        steps.append(('log1p', FunctionTransformer(np.log1p)))
+    if variant in ('std', 'log+std'):
+        steps.append(('scale', StandardScaler()))
+    if variant == 'yj':
+        steps.append(('yeojohnson', PowerTransformer(method='yeo-johnson')))
+    if len(steps) == 1:
+        steps.append(('identity', FunctionTransformer()))
+    return Pipeline(steps)
 
 
 def _tld_encoder() -> OneHotEncoder:
@@ -188,6 +206,45 @@ def summarise_ratios(df: pd.DataFrame) -> pd.DataFrame:
         out[f'{c}_mean'], out[f'{c}_std'] = g[c].mean(), g[c].std()
     out['gap_mean'] = out['train_macro_f1_mean'] - out['val_macro_f1_mean']
     return out.reset_index()
+
+
+def run_preprocessing_ablation(vv: pd.DataFrame) -> dict:
+    """Why log1p + StandardScaler: swap the numeric block, re-tune each model on val, score test once."""
+    tr, va, te = (vv[vv['split'] == s] for s in ('train', 'val', 'test'))
+    Xtr, Xva, Xte = _frame(tr), _frame(va), _frame(te)
+    ytr, yva, yte = (d['label'].to_numpy() for d in (tr, va, te))
+
+    def pipe(variant, clf, drop=False):
+        prep = ColumnTransformer([('num', _numeric(drop, variant), FEATS), ('tld', _tld_encoder(), ['tld'])])
+        return Pipeline([('prep', prep), ('clf', clf)])
+
+    rows = []
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        for v, desc in PREP_VARIANTS.items():
+            Z = _numeric(False, v).fit_transform(Xtr[FEATS])
+            pca = PCA().fit(Z)
+            r = {'variant': v, 'desc': desc, 'pc1_share': float(pca.explained_variance_ratio_[0]),
+                 'pcs_90': int(np.searchsorted(np.cumsum(pca.explained_variance_ratio_), 0.9) + 1)}
+            r['lr_iter_C1'] = int(pipe(v, LogisticRegression(C=1.0, max_iter=5000)).fit(Xtr, ytr)[-1].n_iter_[0])
+            for mdl, grid in (('lr', [{'C': c} for c in C_GRID]),
+                              ('nb', [{'var_smoothing': vs, 'drop_rare': d} for d in (False, True) for vs in VS_GRID])):
+                best = None
+                for g in grid:
+                    clf = (LogisticRegression(C=g['C'], max_iter=5000) if mdl == 'lr'
+                           else GaussianNB(var_smoothing=g['var_smoothing']))
+                    m = pipe(v, clf, g.get('drop_rare', False)).fit(Xtr, ytr)
+                    sc = f1_score(yva, m.predict(Xva), average='macro')
+                    if best is None or sc > best[0]:
+                        best = (sc, g, f1_score(yte, m.predict(Xte), average='macro'))
+                r[f'{mdl}_val_macro_f1'], r[f'{mdl}_test_macro_f1'] = best[0], best[2]
+                r[f'{mdl}_params'] = ', '.join(f'{k} = {val}' if isinstance(val, bool) else f'{k} = {val:g}'
+                                               for k, val in best[1].items())
+            rows.append(r)
+    raw = Xtr[FEATS].to_numpy(float)
+    sk = pd.DataFrame({'feature': FEATS, 'skew_raw': skew(raw), 'skew_log1p': skew(np.log1p(raw)),
+                       'zero_share': (raw == 0).mean(0)})
+    return {'table': pd.DataFrame(rows), 'skew': sk.dropna()}
 
 
 # ---------------------------------------------------------------- figures
@@ -328,6 +385,17 @@ def write_report(out: dict, path: Path) -> None:
     best = res.loc[res['val_macro_f1'].idxmax()]
     lda_nb, lda_lr = r.loc[('gnb', 'lda')], r.loc[('logreg', 'lda')]
     pca_lr, pca_nb = r.loc[('logreg', 'pca')], r.loc[('gnb', 'pca')]
+    pt = out['prep']['table'].set_index('variant')
+    pl_ = ['| Biến đổi 21 feature số | PC1 chiếm | Số PC để giữ 90% | Vòng lặp LR (C = 1) | LR: tham số chọn | LR val | LR test | NB: tham số chọn | NB val | NB test |',
+           '|---|---|---|---|---|---|---|---|---|---|']
+    for _, x in pt.iterrows():
+        pl_.append(f"| {x['desc']} | {x['pc1_share']:.1%} | {x['pcs_90']} | {x['lr_iter_C1']} | {x['lr_params']} | {_f(x['lr_val_macro_f1'])} | "
+                   f"{_f(x['lr_test_macro_f1'])} | {x['nb_params']} | {_f(x['nb_val_macro_f1'])} | {_f(x['nb_test_macro_f1'])} |")
+    nb_best_v = pt['nb_val_macro_f1'].idxmax()
+    skd = out['prep']['skew'].set_index('feature')
+    sk_txt = ', '.join(f"`{f}` {skd.loc[f, 'skew_raw']:.1f} → {skd.loc[f, 'skew_log1p']:.1f}" for f in ('url_len', 'digit_cnt', 'dot_cnt'))
+    sk_bad = ', '.join(f"`{f}` ({skd.loc[f, 'zero_share']:.1%} bằng 0) {skd.loc[f, 'skew_raw']:.0f} → {skd.loc[f, 'skew_log1p']:.0f}"
+                       for f in ('query_len', 'path_len'))
     pv = out['probs'][('gnb', 'num+tld')]['val']
     pl = out['probs'][('logreg', 'num+tld')]['val']
     ext_nb = float(((pv < 0.05) | (pv > 0.95)).mean())
@@ -377,6 +445,18 @@ Mỗi model dùng siêu tham số đã chọn ở mục 1 cho mọi loại đầ
 
 Hình: `figures/models_split_ratios.png`. Dữ liệu: `model_split_ratios.csv` (từng seed), `model_split_ratios_summary.csv`.
 
+## 5. Vì sao `log1p` + `StandardScaler`? (thí nghiệm thay khối tiền xử lý)
+**Làm gì:** giữ nguyên mọi thứ khác (đuôi domain one-hot, cách chọn trên val), chỉ thay cách biến đổi 21 feature số. Với **mỗi** cách biến đổi, chọn lại siêu tham số trên val (`C` cho Logistic Regression; `var_smoothing` và việc bỏ feature gần hằng số cho Gaussian NB), rồi chấm test một lần.
+
+{chr(10).join(pl_)}
+
+- **Logistic Regression gần như không phụ thuộc cách biến đổi:** val macro-F1 {_f(pt['lr_val_macro_f1'].min())}–{_f(pt['lr_val_macro_f1'].max())}, test {_f(pt['lr_test_macro_f1'].min())}–{_f(pt['lr_test_macro_f1'].max())}. Lợi ích rõ nhất của `StandardScaler` với Logistic Regression là **tối ưu hội tụ nhanh hơn**: {pt.loc['raw', 'lr_iter_C1']} vòng lặp lbfgs khi không biến đổi, {pt.loc['std', 'lr_iter_C1']} khi chỉ chuẩn hóa (cùng `C` = 1).
+- **PCA phụ thuộc mạnh vào chuẩn hóa:** không chuẩn hóa thì PC1 chiếm {pt.loc['raw', 'pc1_share']:.1%} phương sai; có chuẩn hóa thì {pt.loc['log+std', 'pc1_share']:.1%}.
+- **Gaussian NB:** về lý thuyết NB không đổi khi một feature bị nhân/cộng với hằng số (trung bình và phương sai đổi theo, xác suất giữ nguyên). Nó chỉ bị ảnh hưởng qua `var_smoothing` (cộng `var_smoothing × phương sai lớn nhất` vào mọi phương sai) và qua phép biến đổi phi tuyến như `log1p`. Kết quả: tốt nhất là **{PREP_VARIANTS[nb_best_v]}** (val {_f(pt.loc[nb_best_v, 'nb_val_macro_f1'])}), còn cấu hình đang dùng đạt {_f(pt.loc['log+std', 'nb_val_macro_f1'])}.
+- **`log1p` làm các feature đếm bớt lệch** (độ lệch skew, 0 = đối xứng): {sk_txt}. Nhưng với feature gần như luôn bằng 0 thì log không sửa được: {sk_bad}.
+
+Dữ liệu: `model_preprocessing.csv`, `feature_skew.csv`.
+
 Hình: `figures/models_macro_f1.png`, `figures/models_confusion_roc.png` (ma trận nhầm lẫn và ROC trên val), `figures/models_probabilities.png`. Dữ liệu: `model_comparison.csv`, `model_regularization.csv`.
 """
     path.write_text(txt, encoding='utf-8')
@@ -389,6 +469,10 @@ def run_models(vv: pd.DataFrame, out_dir: Path, fig_dir: Path) -> None:
     out['ratio_summary'] = summarise_ratios(ratios)
     ratios.to_csv(out_dir / 'model_split_ratios.csv', index=False)
     out['ratio_summary'].to_csv(out_dir / 'model_split_ratios_summary.csv', index=False)
+    print('  [models] preprocessing ablation (raw / std / log1p / log1p+std / Yeo-Johnson) ...', flush=True)
+    out['prep'] = run_preprocessing_ablation(vv)
+    out['prep']['table'].to_csv(out_dir / 'model_preprocessing.csv', index=False)
+    out['prep']['skew'].to_csv(out_dir / 'feature_skew.csv', index=False)
     out['results'].to_csv(out_dir / 'model_comparison.csv', index=False)
     out['sweep'].to_csv(out_dir / 'model_regularization.csv', index=False)
     plot(out, fig_dir)

@@ -8,6 +8,3 @@ phishvn_train_source,tinnhiem_web,3362,0.00148720999405116
 phishvn_train_source,tinnhiemmang,2076,0.07466281310211946
 phishvn_train_source,tranco,4170,0.00047961630695443646
 phishvn_train_source,tranco_vn,1813,0.0
-hassan,benign,170000,0.7199941176470588
-hassan,phishing,170000,0.27799411764705884
-jpcert,phishing,14775,0.08284263959390863

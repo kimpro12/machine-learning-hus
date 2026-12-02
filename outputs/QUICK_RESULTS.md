@@ -26,16 +26,10 @@ GOLDSILVER (only 24 phishing in val (train 2076 / test 487)): best **rf_mdNone_m
 - Tier: weakest **silver 0.6010** (n=1659); scenarios range other 0.8545 → ecommerce 0.9939 (n>=100).
 - URL slices carry `tiny_n_flag` (n<30): has_query, has_ip flagged, not interpreted. See `test_by_*.csv`.
 
-## 5. External (frozen, no retraining/tuning)
-- Hassan 340k: FULL acc **0.4393** (gap **-46.32pp**), F1 0.5998, ROC 0.4298. GOLDSILVER acc 0.4800, F1 0.5392.
-- JPCERT 2025-H1 phishing-only: FULL **recall 0.9222**; GOLDSILVER 0.5586 (`recall_phishonly`, `single_class=True`; accuracy left empty).
-- Features recomputed from URL strings only; threshold 0.5 frozen. See `external_metrics.csv`.
-
-## 6. PCA / clustering (after benchmark, exploratory)
+## 5. PCA / clustering (after benchmark, exploratory)
 - PCA (train-only fit, 21 feats): no-PCA logreg val acc 0.871/F1 0.921; var90 (8 PCs) 0.773/0.863. Reduction hurts — keep full features. See `pca_results.csv`, `pca_scree.png`.
 - KMeans/GMM on PCA(10) subsample n=15000: k=2 ARI -0.0005; best ARI 0.2089 (gmm_diag k=4). No label-aligned clusters — expected, descriptive only. See `clustering_results.csv`.
 
 ## Files
-- `outputs/{feature_audit.csv,classification_metrics.csv,external_metrics.csv,quick_val_*.csv,test_by_*.csv,pca_results.csv,clustering_results.csv,frozen_*.joblib}`
-- `outputs/figures/` confusion, gap, source-bias, PCA scree, cluster scatter plots.
-- PhiUSIIL negative benchmark archived in `archive/phiusiil/` (git tag `phiusiil-baseline`).
+- `outputs/{feature_audit.csv,classification_metrics.csv,quick_val_*.csv,test_by_*.csv,pca_results.csv,clustering_results.csv,frozen_*.joblib}`
+- `outputs/figures/` confusion, source-bias, PCA scree, cluster scatter plots.

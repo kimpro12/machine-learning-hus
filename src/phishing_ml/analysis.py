@@ -848,7 +848,7 @@ Hình: `figures/clustering_selection.png`, `figures/cluster_profiles.png`, `figu
 ---
 
 ## Liên hệ với các phần khác
-- Ảnh hưởng của PCA, undersampling và cụm K-Means làm feature lên Logistic Regression (val/test/Hassan, kèm kiểm định): `EXPERIMENTS.md` mục 1d.
+- Ảnh hưởng của PCA, undersampling và cụm K-Means làm feature lên Logistic Regression (val/test, kèm kiểm định): `EXPERIMENTS.md` mục 1d.
 - Logistic Regression và Gaussian Naive Bayes trên dữ liệu gốc, PCA và LDA: `MODELS.md`.
 """
     path.write_text(txt, encoding='utf-8')

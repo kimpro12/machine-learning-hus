@@ -1,6 +1,6 @@
 """Smoke tests for the PhishVN pipeline (src/phishing_ml/pipeline.py)."""
 import numpy as np
-from phishing_ml.pipeline import grids, norm_key, _slice_frame, _mrow
+from phishing_ml.pipeline import grids, norm_key, _slice_frame
 
 
 def test_norm_key():
@@ -29,34 +29,10 @@ def test_slice_frame_flags_tiny_n():
     assert r['accuracy'] == 0.75
 
 
-def test_mrow_keys():
-    from phishing_ml.evaluate import compute_metrics
-    y = np.array([0, 0, 1, 1])
-    p = np.array([0, 1, 0, 1])
-    m = compute_metrics(y, p, np.array([0.1, 0.9, 0.2, 0.8]))
-    r = _mrow(m, y, p, 0.2, 0.9)
-    for k in ('accuracy', 'bal_acc', 'prec', 'rec', 'spec', 'f1', 'macro_f1',
-              'roc', 'pr', 'TN', 'FP', 'FN', 'TP', 'acc_lo', 'acc_hi'):
-        assert k in r
-
-
-def test_load_jpcert_urls_dedup_and_order(tmp_path):
-    from phishing_ml.pipeline import load_jpcert_urls
-    (tmp_path / 'jpcert-202502.csv').write_text(
-        'date,URL,description\n2025/02/01,http://b.example/,X\n2025/02/02,http://a.example/,Y\n')
-    (tmp_path / 'jpcert-202501.csv').write_text(
-        'date,URL,description\n2025/01/01,http://a.example/,X\n2025/01/02,,Z\n')
-    # month order, empty dropped, first occurrence kept
-    assert load_jpcert_urls(tmp_path) == ['http://a.example/', 'http://b.example/']
-    assert load_jpcert_urls(tmp_path / 'missing') == []
-
-
 def test_run_blocks_cleanly_when_inputs_missing(tmp_path, monkeypatch, capsys):
     import phishing_ml.pipeline as pl
     monkeypatch.setattr(pl, 'PHISHVN_DATA', tmp_path / 'phishvn')
-    monkeypatch.setattr(pl, 'HASSAN_CSV', tmp_path / 'hassan.csv')
-    monkeypatch.setattr(pl, 'JPCERT_DIR', tmp_path / 'jpcert')
     monkeypatch.setattr(pl, 'ROOT', tmp_path)
     assert pl.run_pipeline('quick') == 2
     out = capsys.readouterr().out
-    assert 'BLOCKED' in out and 'hassan.csv' in out and 'fetch-external' in out
+    assert 'BLOCKED' in out and 'vn_compphish.csv' in out and 'Mendeley' in out

@@ -90,4 +90,22 @@ Mỗi model dùng siêu tham số đã chọn ở mục 1 cho mọi loại đầ
 
 Hình: `figures/models_split_ratios.png`. Dữ liệu: `model_split_ratios.csv` (từng seed), `model_split_ratios_summary.csv`.
 
+## 5. Vì sao `log1p` + `StandardScaler`? (thí nghiệm thay khối tiền xử lý)
+**Làm gì:** giữ nguyên mọi thứ khác (đuôi domain one-hot, cách chọn trên val), chỉ thay cách biến đổi 21 feature số. Với **mỗi** cách biến đổi, chọn lại siêu tham số trên val (`C` cho Logistic Regression; `var_smoothing` và việc bỏ feature gần hằng số cho Gaussian NB), rồi chấm test một lần.
+
+| Biến đổi 21 feature số | PC1 chiếm | Số PC để giữ 90% | Vòng lặp LR (C = 1) | LR: tham số chọn | LR val | LR test | NB: tham số chọn | NB val | NB test |
+|---|---|---|---|---|---|---|---|---|---|
+| không biến đổi | 81.6% | 2 | 507 | C = 100 | 0.793 | 0.909 | var_smoothing = 0.001, drop_rare = True | 0.653 | 0.829 |
+| chỉ StandardScaler | 28.6% | 8 | 63 | C = 0.1 | 0.792 | 0.907 | var_smoothing = 0.1, drop_rare = True | 0.626 | 0.808 |
+| chỉ log1p | 46.7% | 4 | 147 | C = 100 | 0.794 | 0.910 | var_smoothing = 0.1, drop_rare = False | 0.670 | 0.850 |
+| log1p + StandardScaler (đang dùng) | 27.4% | 7 | 85 | C = 1 | 0.796 | 0.910 | var_smoothing = 0.1, drop_rare = True | 0.610 | 0.789 |
+| Yeo–Johnson (PowerTransformer) | 26.1% | 8 | 70 | C = 0.1 | 0.798 | 0.909 | var_smoothing = 0.1, drop_rare = True | 0.614 | 0.787 |
+
+- **Logistic Regression gần như không phụ thuộc cách biến đổi:** val macro-F1 0.792–0.798, test 0.907–0.910. Lợi ích rõ nhất của `StandardScaler` với Logistic Regression là **tối ưu hội tụ nhanh hơn**: 507 vòng lặp lbfgs khi không biến đổi, 63 khi chỉ chuẩn hóa (cùng `C` = 1).
+- **PCA phụ thuộc mạnh vào chuẩn hóa:** không chuẩn hóa thì PC1 chiếm 81.6% phương sai; có chuẩn hóa thì 27.4%.
+- **Gaussian NB:** về lý thuyết NB không đổi khi một feature bị nhân/cộng với hằng số (trung bình và phương sai đổi theo, xác suất giữ nguyên). Nó chỉ bị ảnh hưởng qua `var_smoothing` (cộng `var_smoothing × phương sai lớn nhất` vào mọi phương sai) và qua phép biến đổi phi tuyến như `log1p`. Kết quả: tốt nhất là **chỉ log1p** (val 0.670), còn cấu hình đang dùng đạt 0.610.
+- **`log1p` làm các feature đếm bớt lệch** (độ lệch skew, 0 = đối xứng): `url_len` 3.9 → 0.4, `digit_cnt` 8.6 → 1.0, `dot_cnt` 1.1 → 0.6. Nhưng với feature gần như luôn bằng 0 thì log không sửa được: `query_len` (99.9% bằng 0) 64 → 46, `path_len` (99.7% bằng 0) 39 → 20.
+
+Dữ liệu: `model_preprocessing.csv`, `feature_skew.csv`.
+
 Hình: `figures/models_macro_f1.png`, `figures/models_confusion_roc.png` (ma trận nhầm lẫn và ROC trên val), `figures/models_probabilities.png`. Dữ liệu: `model_comparison.csv`, `model_regularization.csv`.

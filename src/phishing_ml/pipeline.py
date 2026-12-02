@@ -2,20 +2,17 @@
 
 Running::
 
-    python -m phishing_ml.cli run               # full: audit -> quick -> test -> external -> pca/cluster -> figs -> reports
+    python -m phishing_ml.cli run               # full: audit -> quick -> test -> pca/cluster -> figs -> reports
     python -m phishing_ml.cli run --mode quick  # skip PCA/clustering
 
 reproduces everything under outputs/ from data/phishvn/data/*.csv (official
-release, MANIFEST-verified) plus the independent externals under
-data/external/ (Hassan, JPCERT).
+release, MANIFEST-verified). PhishVN is the only dataset used.
 
 Conventions (must stay stable for reproducibility):
 - PhishVN label: 1 = phishing, 0 = benign. Positive class = phishing (1).
 - Features: PHISHVN_FEATURES (21 numeric, scheme-stripped, is_https excluded).
 - Official group-aware temporal split (split column) is preserved; HP selection
   uses validation only; the official test split is evaluated exactly once.
-- External evaluation reuses frozen in-PhishVN-trained pipelines with a fixed
-  0.5 threshold; external labels are used for scoring only, never for tuning.
 """
 from __future__ import annotations
 
@@ -52,8 +49,6 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'outputs'
 FIG = ROOT / 'outputs' / 'figures'
 PHISHVN_DATA = ROOT / 'data' / 'phishvn' / 'data'
-HASSAN_CSV = ROOT / 'data' / 'external' / 'hassan_balanced_urls.csv'
-JPCERT_DIR = ROOT / 'data' / 'external' / 'jpcert'
 
 SUBSETS = ('FULL', 'GOLDSILVER')
 TIER_CORE = ('gold', 'silver')
@@ -275,98 +270,6 @@ def _write_test_breakdowns(vv: pd.DataFrame, name: str, pipe) -> None:
     pd.DataFrame(rows).to_csv(OUT / f'test_by_urlslice_{name}.csv', index=False)
 
 
-# ---------------------------------------------------------------- external evaluation
-def load_jpcert_urls(jdir: Path = JPCERT_DIR) -> list[str]:
-    """Unique non-empty URLs from JPCERT monthly CSVs (date,URL,description), month order."""
-    frames = [pd.read_csv(f, usecols=['URL'], dtype=str) for f in sorted(jdir.glob('jpcert-*.csv'))]
-    if not frames:
-        return []
-    urls = pd.concat(frames, ignore_index=True)['URL'].dropna().astype(str)
-    urls = urls[urls.str.len() > 0].drop_duplicates()
-    return urls.tolist()
-
-
-def run_external(frozen_info: dict) -> pd.DataFrame:
-    from .features import phishvn_features
-    ext_rows = []
-    pipes = {n: joblib.load(OUT / f'frozen_{n.lower()}_best.joblib') for n in SUBSETS}
-    hpath = HASSAN_CSV
-    if hpath.exists():
-        h = pd.read_csv(hpath, low_memory=False)
-        url_col = 'url' if 'url' in h.columns else h.columns[1]
-        lab_col = 'label' if 'label' in h.columns else h.columns[0]
-        he = pd.DataFrame({'ext_url': h[url_col].astype(str)})
-        he['y'] = h[lab_col].astype(str).str.lower().map(
-            {'phishing': 1, 'legitimate': 0, 'bad': 1, 'good': 0})
-        he = he.dropna(subset=['y'])
-        he['y'] = he['y'].astype(int)
-        hf = pd.DataFrame([phishvn_features(u) for u in he['ext_url'].tolist()])
-        for name in SUBSETS:
-            pipe = pipes[name]
-            X, y = hf[FEATS], he['y'].to_numpy()
-            pred = pipe.predict(X)
-            try:
-                sc = scores_from_model(pipe, X)
-            except Exception:
-                sc = pred.astype(float)
-            m = compute_metrics(y, pred, sc)
-            k = int((y == pred).sum())
-            lo, hi = clopper_pearson_ci(k, len(y))
-            ext_rows.append({'external': 'hassan_340k', 'model_subset': name,
-                             'model': frozen_info[name], 'n': len(y),
-                             'metric_primary': 'accuracy', 'single_class': False,
-                             **_mrow(m, y, pred, lo, hi),
-                             'note': 'frozen, no retraining/threshold tuning; '
-                                     'features recomputed from URL strings only'})
-            qp, pp_ = (hf['query_len'] > 0).to_numpy(), (hf['path_len'] > 0).to_numpy()
-            for sname, mk in (('has_path', pp_), ('no_path', ~pp_), ('has_query', qp)):
-                idx = np.where(mk)[0]
-                yt, pr2 = y[idx], pred[idx]
-                sc2 = sc[idx] if sc is not None else None
-                m2 = compute_metrics(yt, pr2, sc2)
-                k2 = int((yt == pr2).sum())
-                lo2, hi2 = clopper_pearson_ci(k2, len(idx))
-                ext_rows.append({'external': f'hassan_slice_{sname}', 'model_subset': name,
-                                 'model': frozen_info[name], 'n': len(idx),
-                                 'metric_primary': 'accuracy',
-                                 'single_class': bool(len(np.unique(yt)) < 2),
-                                 **_mrow(m2, yt, pr2, lo2, hi2), 'note': 'slice'})
-    else:
-        print('WARNING: Hassan CSV missing — external left unverified, not fabricated.')
-    jurls = load_jpcert_urls()
-    if len(jurls):
-        jf = pd.DataFrame([phishvn_features(u) for u in jurls])
-        y = np.ones(len(jf), dtype=int)
-        for name in SUBSETS:
-            pred = pipes[name].predict(jf[FEATS])
-            tp, fn = int((pred == 1).sum()), int((pred == 0).sum())
-            rec = tp / (tp + fn)
-            lo, hi = clopper_pearson_ci(tp, tp + fn)
-            ext_rows.append({'external': 'jpcert_2025H1_phishonly', 'model_subset': name,
-                             'model': frozen_info[name], 'n': len(y),
-                             'metric_primary': 'recall_phishonly', 'single_class': True,
-                             'accuracy': float('nan'), 'bal_acc': float('nan'),
-                             'prec': float('nan'), 'rec': rec, 'spec': float('nan'),
-                             'f1': float('nan'), 'macro_f1': float('nan'),
-                             'roc': float('nan'), 'pr': float('nan'),
-                             'TN': 0, 'FP': 0, 'FN': fn, 'TP': tp,
-                             'acc_lo': lo, 'acc_hi': hi,
-                             'note': 'phishing-only; accuracy column intentionally empty'})
-    ext = pd.DataFrame(ext_rows)
-    ext.to_csv(OUT / 'external_metrics.csv', index=False)
-    return ext
-
-
-def _mrow(m: dict, y, pred, lo: float, hi: float) -> dict:
-    return {'accuracy': m['accuracy'], 'bal_acc': m['balanced_accuracy'],
-            'prec': m['precision_phishing'], 'rec': m['recall_phishing'],
-            'spec': m['specificity'], 'f1': m['f1_phishing'],
-            'macro_f1': float(f1_score(y, pred, average='macro', zero_division=0)),
-            'roc': m['roc_auc'], 'pr': m['pr_auc'],
-            'TN': m['TN'], 'FP': m['FP'], 'FN': m['FN'], 'TP': m['TP'],
-            'acc_lo': lo, 'acc_hi': hi}
-
-
 # ---------------------------------------------------------------- PCA + clustering (after quick benchmark)
 def run_pca_cluster(vv: pd.DataFrame) -> None:
     tr, va = vv[vv['split'] == 'train'], vv[vv['split'] == 'val']
@@ -483,7 +386,6 @@ def run_figures() -> None:
     import matplotlib.pyplot as plt
     FIG.mkdir(parents=True, exist_ok=True)
     fin = pd.read_csv(OUT / 'classification_metrics.csv')
-    ext = pd.read_csv(OUT / 'external_metrics.csv')
 
     def plot_cm(tn, fp, fn, tp, title, path) -> None:
         fig, ax = plt.subplots(figsize=(4, 4))
@@ -504,25 +406,6 @@ def run_figures() -> None:
     plot_cm(int(r['TN']), int(r['FP']), int(r['FN']), int(r['TP']),
             f"PhishVN FULL test ({r['model']})\nTN{r['TN']} FP{r['FP']} FN{r['FN']} TP{r['TP']}",
             FIG / 'confusion_internal_full.png')
-    h = ext[(ext['external'] == 'hassan_340k') & (ext['model_subset'] == 'FULL')].iloc[0]
-    plot_cm(int(h['TN']), int(h['FP']), int(h['FN']), int(h['TP']),
-            f"Hassan external FULL (frozen)\nTN{h['TN']} FP{h['FP']} FN{h['FN']} TP{h['TP']}",
-            FIG / 'confusion_hassan_full.png')
-    g = ext[ext['external'] == 'hassan_340k'].set_index('model_subset')['accuracy'].to_dict()
-    labels = ['FULL\ninternal', 'FULL\nHassan', 'GOLDSILVER\ninternal', 'GOLDSILVER\nHassan']
-    vals = [float(r['accuracy']), float(g['FULL']),
-            float(fin[fin['subset'] == 'GOLDSILVER'].iloc[0]['accuracy']),
-            float(g['GOLDSILVER'])]
-    fig, ax = plt.subplots(figsize=(7, 4))
-    ax.bar(labels, vals)
-    ax.set_ylim(0, 1.05)
-    ax.set_ylabel('accuracy')
-    ax.set_title('PhishVN internal test vs Hassan external (frozen, no tuning)')
-    for x, yv in zip(labels, vals):
-        ax.text(labels.index(x), yv + 0.02, f'{yv:.4f}', ha='center', fontsize=9)
-    fig.tight_layout()
-    fig.savefig(FIG / 'internal_vs_external_gap.png', dpi=150)
-    plt.close(fig)
     s = pd.read_csv(OUT / 'test_by_source_FULL.csv')
     fig, ax = plt.subplots(figsize=(9, 4))
     ax.bar(range(len(s)), s['accuracy'])
@@ -543,12 +426,8 @@ def _f(x) -> str:
     return f'{float(x):.4f}'
 
 
-def write_reports(audit: dict, fin: pd.DataFrame, ext: pd.DataFrame) -> None:
+def write_reports(audit: dict, fin: pd.DataFrame) -> None:
     fr = fin.set_index('subset').to_dict('index')
-    er = ext.set_index(['external', 'model_subset']).to_dict('index')
-    h_full = er[('hassan_340k', 'FULL')]
-    h_gs = er[('hassan_340k', 'GOLDSILVER')]
-    gap_full = (h_full['accuracy'] - fr['FULL']['accuracy']) * 100
     q_full = pd.read_csv(OUT / 'quick_val_FULL.csv').sort_values('f1', ascending=False).iloc[0]
     q_gs = pd.read_csv(OUT / 'quick_val_GOLDSILVER.csv').sort_values('f1', ascending=False).iloc[0]
     d_full = pd.read_csv(OUT / 'quick_val_FULL.csv').set_index('model').to_dict('index')['dummy_most_frequent']
@@ -608,19 +487,13 @@ GOLDSILVER ({val_gs_pos}): best **{q_gs['model']}** acc {_f(q_gs['accuracy'])}, 
 - Tier: weakest **{worst_tier['tier']} {_f(worst_tier['accuracy'])}** (n={int(worst_tier['n'])}); scenarios range {scen_big.iloc[0]['scenario']} {_f(scen_big.iloc[0]['accuracy'])} → {scen_big.iloc[-1]['scenario']} {_f(scen_big.iloc[-1]['accuracy'])} (n>=100).
 - URL slices carry `tiny_n_flag` (n<30): {', '.join(tiny_slices['slice'].tolist())} flagged, not interpreted. See `test_by_*.csv`.
 
-## 5. External (frozen, no retraining/tuning)
-- Hassan 340k: FULL acc **{_f(h_full['accuracy'])}** (gap **{gap_full:.2f}pp**), F1 {_f(h_full['f1'])}, ROC {_f(h_full['roc'])}. GOLDSILVER acc {_f(h_gs['accuracy'])}, F1 {_f(h_gs['f1'])}.
-- JPCERT 2025-H1 phishing-only: FULL **recall {_f(er[('jpcert_2025H1_phishonly', 'FULL')]['rec'])}**; GOLDSILVER {_f(er[('jpcert_2025H1_phishonly', 'GOLDSILVER')]['rec'])} (`recall_phishonly`, `single_class=True`; accuracy left empty).
-- Features recomputed from URL strings only; threshold 0.5 frozen. See `external_metrics.csv`.
-
-## 6. PCA / clustering (after benchmark, exploratory)
+## 5. PCA / clustering (after benchmark, exploratory)
 - {pca_line}
 - {clu_line}
 
 ## Files
-- `outputs/{{feature_audit.csv,classification_metrics.csv,external_metrics.csv,quick_val_*.csv,test_by_*.csv,pca_results.csv,clustering_results.csv,frozen_*.joblib}}`
-- `outputs/figures/` confusion, gap, source-bias, PCA scree, cluster scatter plots.
-- PhiUSIIL negative benchmark archived in `archive/phiusiil/` (git tag `phiusiil-baseline`).
+- `outputs/{{feature_audit.csv,classification_metrics.csv,quick_val_*.csv,test_by_*.csv,pca_results.csv,clustering_results.csv,frozen_*.joblib}}`
+- `outputs/figures/` confusion, source-bias, PCA scree, cluster scatter plots.
 """
     (OUT / 'QUICK_RESULTS.md').write_text(quick, encoding='utf-8')
 
@@ -629,11 +502,10 @@ GOLDSILVER ({val_gs_pos}): best **{q_gs['model']}** acc {_f(q_gs['accuracy'])}, 
 Label convention: PhishVN `label=1` phishing / `label=0` benign (positive = phishing).
 
 ## Verdict
-**ADOPT PhishVN as the primary dataset for the ML course project (suitable, with documented caveats). Retain PhiUSIIL only as a separate negative benchmark case study. PhishVN is NOT validated for real-world deployment.**
+**ADOPT PhishVN as the dataset for the ML course project (suitable, with documented caveats). PhishVN is NOT validated for real-world deployment: the model is only evaluated inside PhishVN.**
 
-- Internal classification (official temporal test): SUITABLE. FULL {fr['FULL']['model']} acc {_f(fr['FULL']['accuracy'])} CI [{fr['FULL']['acc_exact_lo']:.5f},{fr['FULL']['acc_exact_hi']:.5f}], F1 {_f(fr['FULL']['f1'])}, ROC {_f(fr['FULL']['roc'])} — honest ~90% under a leakage-controlled temporal split with `is_https` excluded, vs PhiUSIIL's artefactual 99–100%.
-- Cross-dataset generalization: NOT demonstrated. Frozen FULL drops to Hassan {_f(h_full['accuracy'])} ({gap_full:.2f}pp, ROC {_f(h_full['roc'])}, specificity {_f(h_full['spec'])}); JPCERT phishing recall stays {_f(er[('jpcert_2025H1_phishonly', 'FULL')]['rec'])} but benign collapses. Same failure mode as PhiUSIIL (benign side), so no deployment claim.
-- The course value is precisely this contrast: a clean temporal benchmark (~90%) plus measurable source/tier/external gaps to analyse (RQ2–RQ4, PCA/clustering already runnable).
+- Internal classification (official temporal test): SUITABLE. FULL {fr['FULL']['model']} acc {_f(fr['FULL']['accuracy'])} CI [{fr['FULL']['acc_exact_lo']:.5f},{fr['FULL']['acc_exact_hi']:.5f}], F1 {_f(fr['FULL']['f1'])}, ROC {_f(fr['FULL']['roc'])} — honest ~90% under a leakage-controlled temporal split with `is_https` excluded.
+- The course value: a clean temporal benchmark (~90%) plus measurable source/tier gaps to analyse (PCA/clustering already runnable).
 
 ## Why suitable for the course (internal)
 1. Provenance + protocol are sound: CC BY 4.0, MANIFEST SHA-256 verified (14/14), 0 URL dups, 0 cross-split domain overlap, official train/val/test honoured, HP selection on val only, test opened once.
@@ -641,10 +513,9 @@ Label convention: PhishVN `label=1` phishing / `label=0` benign (positive = phis
 3. Headroom for ML coursework: LR vs RF vs LinearSVC compared on identical splits (FULL best {q_full['model']} F1 {_f(q_full['f1'])} val → {_f(fr['FULL']['f1'])} test); PCA hurts and clustering ARI ≈ 0 — reportable negative results, not failures.
 4. Documented noise, not hidden: inter-annotator κ 0.609 (0.725 abuse-vs-legit), positive-arm noise 12.1% (bronze-concentrated), benign 4.0% — explains GOLDSILVER recall {_f(fr['GOLDSILVER']['rec'])} and silver-tier weakness without invalidating the benchmark.
 
-## Why not deployable (generalization)
+## Limits (inside PhishVN)
 1. Source bias is large and measured: tranco global benign test acc lowest (see `test_by_source_FULL.csv`); silver tier weakest. The model learns ".vn/trusted = benign".
-2. External benign collapses: Hassan specificity {_f(h_full['spec'])}. Internal 90% → external 44–48%.
-3. JPCERT recall does not rescue this: phishing-only feeds cannot measure false positives (reported as `recall_phishonly` with `single_class=True`, accuracy left empty), which is where both PhiUSIIL and PhishVN fail.
+2. Each source carries a single label, and `www.` is a collection artefact (benign lists store bare domains), so part of the score reflects how the data was collected (see EXPERIMENTS.md, leave-one-source-out).
 
 ## GOLDSILVER caveat
 Gold+silver-only looks accurate ({_f(fr['GOLDSILVER']['accuracy'])}) but F1 is {_f(fr['GOLDSILVER']['f1'])} with phishing recall {_f(fr['GOLDSILVER']['rec'])} ({fr['GOLDSILVER']['TP']}/{fr['GOLDSILVER']['TP'] + fr['GOLDSILVER']['FN']}) on the official test — the verified core's newest phishing (temporal test = newest groups) is the hardest slice. Val positives are only 24, so the RF selection itself is unstable (LinSVC led val ROC). Use FULL as the primary benchmark; use GOLDSILVER to study label noise, drift, and class-imbalance handling — not as the headline number.
@@ -652,7 +523,6 @@ Gold+silver-only looks accurate ({_f(fr['GOLDSILVER']['accuracy'])}) but F1 is {
 
 ## What to do
 - Course report: benchmark FULL (LR/RF/SVC), ablate tiers (gold/silver vs bronze), sources (tranco global vs .vn), URL slices (tiny-n flagged, don't overclaim), PCA/clustering as completed.
-- PhiUSIIL artifacts are archived in `archive/phiusiil/` as the catastrophic-generalization baseline.
 - Deployment: CHANGE_DATASET (collect time-split, vendor-diverse URLs with legitimate deep links + independent validation) — out of scope for this course.
 
 ## Vì sao macro-F1 (và baseline dummy)
@@ -661,8 +531,8 @@ Gold+silver-only looks accurate ({_f(fr['GOLDSILVER']['accuracy'])}) but F1 is {
 - Quy tắc đọc báo cáo này: so accuracy với dummy trước (nếu model thua dummy về accuracy mà hơn về F1/macro-F1 thì đó là tín hiệu class-imbalance, không phải model tệ); chốt bằng F1 phishing + macro-F1, không chốt bằng accuracy.
 
 ## Evidence
-- `outputs/QUICK_RESULTS.md`, `feature_audit.csv`, `classification_metrics.csv`, `external_metrics.csv`, `test_by_{{source,tier,scenario,urlslice}}_{{FULL,GOLDSILVER}}.csv`, `pca_results.csv`, `clustering_results.csv`
-- `outputs/figures/confusion_internal_full.png`, `confusion_hassan_full.png`, `internal_vs_external_gap.png`, `source_bias.png`, `pca_scree.png`, `cluster_pca_scatter.png`
+- `outputs/QUICK_RESULTS.md`, `feature_audit.csv`, `classification_metrics.csv`, `test_by_{{source,tier,scenario,urlslice}}_{{FULL,GOLDSILVER}}.csv`, `pca_results.csv`, `clustering_results.csv`
+- `outputs/figures/confusion_internal_full.png`, `source_bias.png`, `pca_scree.png`, `cluster_pca_scatter.png`
 - Downloads: `data/phishvn/PhishVN_open.zip` (sha verified), extracted `data/phishvn/data/*`, `docs/*`, `MANIFEST.txt`
 """
     (OUT / 'DECISION.md').write_text(decision, encoding='utf-8')
@@ -671,11 +541,8 @@ Gold+silver-only looks accurate ({_f(fr['GOLDSILVER']['accuracy'])}) but F1 is {
 # ---------------------------------------------------------------- orchestrator
 def missing_inputs() -> list[str]:
     """Input files the full pipeline + reports need; empty list = ready to run."""
-    need = [PHISHVN_DATA / 'vn_compphish.csv', PHISHVN_DATA / 'dataset_url.csv', HASSAN_CSV]
-    miss = [str(p.relative_to(ROOT)) for p in need if not p.exists()]
-    if not list(JPCERT_DIR.glob('jpcert-*.csv')):
-        miss.append(str((JPCERT_DIR / 'jpcert-*.csv').relative_to(ROOT)))
-    return miss
+    need = [PHISHVN_DATA / 'vn_compphish.csv', PHISHVN_DATA / 'dataset_url.csv']
+    return [str(p.relative_to(ROOT)) for p in need if not p.exists()]
 
 
 def run_supplementary(vv: pd.DataFrame | None = None) -> int:
@@ -687,7 +554,7 @@ def run_supplementary(vv: pd.DataFrame | None = None) -> int:
         vv = load_frames()
     print('[phishvn] supplementary experiments (preprocessing ablation + LOSO)...', flush=True)
     t0 = time.time()
-    run_experiments(vv, OUT, FIG, HASSAN_CSV, load_jpcert_urls())
+    run_experiments(vv, OUT, FIG)
     print(f'[phishvn] supplementary DONE in {time.time() - t0:.1f}s -> outputs/EXPERIMENTS.md', flush=True)
     return 0
 
@@ -729,7 +596,6 @@ def _blocked() -> bool:
         for m in miss:
             print(f'  {m}')
         print('PhishVN: download from Mendeley DOI 10.17632/b97hxbxtpd.4 and extract into data/phishvn/.')
-        print('Hassan + JPCERT: python -m phishing_ml.cli fetch-external')
     return bool(miss)
 
 
@@ -752,16 +618,13 @@ def run_pipeline(mode: str = 'full') -> int:
     print('[phishvn] final test (once, frozen)...', flush=True)
     fin = run_final_test(vv, best)
     print(fin.to_string(), flush=True)
-    print('[phishvn] external evaluation (frozen, no tuning)...', flush=True)
-    ext = run_external({k: v['model'] for k, v in best.items()})
-    print(ext[['external', 'model_subset', 'accuracy', 'rec']].to_string() if len(ext) else 'no external', flush=True)
     if mode == 'full':
         print('[phishvn] PCA + clustering...', flush=True)
         run_pca_cluster(vv)
     print('[phishvn] figures...', flush=True)
     run_figures()
     print('[phishvn] reports...', flush=True)
-    write_reports(audit, fin, ext)
+    write_reports(audit, fin)
     if mode == 'full':
         run_data_analysis(vv)
         run_model_comparison(vv)
