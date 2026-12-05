@@ -74,6 +74,20 @@ def _val_scores(y, score) -> tuple[float, float]:
             float(roc_auc_score(y, score)))
 
 
+def threshold_f1(s_tr, y_tr, s_va, y_va) -> tuple[float, float]:
+    """Use one score (a single feature / component) as a classifier: pick the direction and the
+    threshold that maximise macro-F1 on train, then apply the same rule to val. Returns (train, val)."""
+    s_tr, s_va = np.asarray(s_tr, float), np.asarray(s_va, float)
+    best = (-1.0, 0.0, 1)
+    for t in np.unique(np.quantile(s_tr, np.linspace(0.005, 0.995, 199))):
+        for sign in (1, -1):
+            f = f1_score(y_tr, (sign * (s_tr - t) > 0).astype(int), average='macro', zero_division=0)
+            if f > best[0]:
+                best = (f, t, sign)
+    _, t, sign = best
+    return float(best[0]), float(f1_score(y_va, (sign * (s_va - t) > 0).astype(int), average='macro', zero_division=0))
+
+
 # ---------------------------------------------------------------- A0 data description
 TOP_TLD = 20  # the categorical TLD attribute keeps its 20 most frequent train values + 'other'
 
@@ -141,6 +155,9 @@ def feature_ranking(tr: pd.DataFrame, va: pd.DataFrame) -> tuple[pd.DataFrame, p
     rank = pd.DataFrame({'feature': FEATS, 'mutual_info': mi})
     rank = rank.sort_values('mutual_info', ascending=False).reset_index(drop=True)
     rank['mi_rank'] = np.arange(1, len(rank) + 1)
+    single = {f: threshold_f1(Ztr[:, FEATS.index(f)], ytr, Zva[:, FEATS.index(f)], yva) for f in FEATS}
+    rank['single_train_f1'] = rank['feature'].map(lambda f: single[f][0])
+    rank['single_val_f1'] = rank['feature'].map(lambda f: single[f][1])
 
     # top-k curve (features ordered by train mutual information)
     curve = []
@@ -189,8 +206,10 @@ def pca_analysis(tr: pd.DataFrame, va: pd.DataFrame) -> dict:
     for i in range(10):
         m = _logreg().fit(Ptr[:, [i]], ytr)
         auc = roc_auc_score(yva, m.predict_proba(Pva[:, [i]])[:, 1])
+        f_tr, f_va = threshold_f1(Ptr[:, i], ytr, Pva[:, i], yva)
         pc_auc.append({'component': f'PC{i + 1}', 'var_ratio': p.explained_variance_ratio_[i],
-                       'single_pc_val_auc': max(auc, 1 - auc)})
+                       'single_pc_val_auc': max(auc, 1 - auc),
+                       'single_pc_train_f1': f_tr, 'single_pc_val_f1': f_va})
     return {'scaling': pd.DataFrame(comp), 'loadings': loadings, 'pc_auc': pd.DataFrame(pc_auc),
             'proj': Ptr[:, :2], 'proj5': Ptr[:, :5], 'evr': p.explained_variance_ratio_}
 
@@ -209,7 +228,9 @@ def lda_analysis(tr: pd.DataFrame, va: pd.DataFrame) -> dict:
     pred = lda.predict(Zva)
     w = lda.scalings_[:, 0] / np.linalg.norm(lda.scalings_[:, 0])
     var_share = float(np.var(Ztr @ w) / Ztr.var(0).sum())
+    f_tr, f_va = threshold_f1(s_tr, ytr, s_va, yva)
     return {'axis_tr': s_tr, 'val_auc': max(auc, 1 - auc), 'coef': coef, 'var_share': var_share,
+            'single_train_f1': f_tr, 'single_val_f1': f_va,
             'val_macro_f1': float(f1_score(yva, pred, average='macro')),
             'n_components': int(lda.transform(Ztr[:5]).shape[1])}
 
@@ -242,6 +263,7 @@ def relation_to_label(tr: pd.DataFrame, pca: dict, lda: dict) -> dict:
     fl = fl.reindex(fl['r_label'].abs().sort_values(ascending=False).index).reset_index(drop=True)
 
     auc = dict(zip(pca['pc_auc']['component'], pca['pc_auc']['single_pc_val_auc']))
+    pf = pca['pc_auc'].set_index('component')
     rows = []
     comps = [(f'PC{i + 1}', pca['proj5'][:, i], float(pca['evr'][i]), auc.get(f'PC{i + 1}')) for i in range(5)]
     comps.append(('LDA1', lda['axis_tr'], lda['var_share'], lda['val_auc']))
@@ -250,7 +272,9 @@ def relation_to_label(tr: pd.DataFrame, pca: dict, lda: dict) -> dict:
                      'skew': float(skew(v)), 'kurtosis': float(kurtosis(v)),
                      'mean_benign': v[y == 0].mean(), 'mean_phishing': v[y == 1].mean(),
                      'r_label': _r(v), 'rho_label': _rho(v),
-                     'single_train_auc': max(roc_auc_score(y, v), 1 - roc_auc_score(y, v)), 'single_val_auc': a})
+                     'single_train_auc': max(roc_auc_score(y, v), 1 - roc_auc_score(y, v)), 'single_val_auc': a,
+                     'single_train_f1': lda['single_train_f1'] if name == 'LDA1' else float(pf.loc[name, 'single_pc_train_f1']),
+                     'single_val_f1': lda['single_val_f1'] if name == 'LDA1' else float(pf.loc[name, 'single_pc_val_f1'])})
     return {'corr': corr, 'pairs': pairs, 'feat_label': fl, 'comp': pd.DataFrame(rows)}
 
 
@@ -418,7 +442,7 @@ def plot_all(tr, desc, rank, curve, l1, pca, lda, clu, rel, fig_dir: Path) -> No
         for lab in (0, 1):
             ax.hist(v[y == lab], bins=bins, alpha=0.55, density=True, color=LAB_COLOR[lab], label=LABEL[lab])
         c = cs.loc[name]
-        ax.set_title(f"{name} ({c['var_share']:.1%} var)  r = {c['r_label']:+.2f}, val AUC = {c['single_val_auc']:.2f}", fontsize=9)
+        ax.set_title(f"{name} ({c['var_share']:.1%} var)  r = {c['r_label']:+.2f}, val macro-F1 = {c['single_val_f1']:.2f}", fontsize=9)
         ax.legend(fontsize=7)
     fig.suptitle('Principal components PC1..PC5 and the LDA axis by label (train; axes clipped to 0.5-99.5 percentiles)')
     fig.tight_layout()
@@ -433,7 +457,6 @@ def plot_all(tr, desc, rank, curve, l1, pca, lda, clu, rel, fig_dir: Path) -> No
     axes[0].set_title('Feature ranking')
     axes[0].tick_params(axis='y', labelsize=7)
     axes[1].plot(curve['k'], curve['val_macro_f1'], marker='o', label='val macro-F1')
-    axes[1].plot(curve['k'], curve['val_auc'], marker='s', label='val ROC-AUC')
     axes[1].set_xlabel('number of top-MI features kept')
     axes[1].set_title('Performance vs number of features (LogReg)')
     axes[1].legend()
@@ -533,7 +556,7 @@ def plot_all(tr, desc, rank, curve, l1, pca, lda, clu, rel, fig_dir: Path) -> No
     fig, axes = plt.subplots(1, 2, figsize=(14, 4.5))
     for lab in (0, 1):
         axes[0].hist(s_tr[y == lab], bins=bins, alpha=0.55, density=True, color=LAB_COLOR[lab], label=LABEL[lab])
-    axes[0].set_title(f'LDA axis by label (val AUC {lda["val_auc"]:.3f})')
+    axes[0].set_title(f'LDA axis by label (val macro-F1 with one threshold {lda["single_val_f1"]:.3f})')
     for f in FAM_ORDER:
         m = fam_all == f
         axes[1].hist(s_tr[m], bins=bins, density=True, histtype='step', linewidth=1.5, color=FAM_COLOR[f], label=f)

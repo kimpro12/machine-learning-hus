@@ -221,9 +221,41 @@ def run_nowww(vv: pd.DataFrame, hp: dict) -> pd.DataFrame:
             m = _fit(mdl, 'num+tld', _frame(tr), tr['label'].to_numpy(), **hp[mdl])
             r = {'urls': label, 'model': mdl}
             for split, d in (('val', va), ('test', te)):
-                sc = _scores(d['label'].to_numpy(), m.predict_proba(_frame(d))[:, 1])
+                y, prob = d['label'].to_numpy(), m.predict_proba(_frame(d))[:, 1]
+                sc = _scores(y, prob)
                 r[f'{split}_macro_f1'], r[f'{split}_auc'] = sc['macro_f1'], sc['auc']
+                r[f'{split}_recall'], r[f'{split}_specificity'] = sc['recall'], float(((prob < 0.5) & (y == 0)).sum() / (y == 0).sum())
+            # does the change come from ranking (AUC) or from where the 0.5 threshold falls?
+            y, prob = va['label'].to_numpy(), m.predict_proba(_frame(va))[:, 1]
+            r['val_best_threshold_macro_f1'] = max(f1_score(y, prob >= t, average='macro')
+                                                  for t in np.quantile(prob, np.linspace(0.01, 0.99, 99)))
+            www = vv.loc[va.index, 'url'].astype(str).str.lower().str.replace(r'^https?://', '', regex=True).str.startswith('www.').to_numpy()
+            r['val_recall_www'] = float((prob[(y == 1) & www] >= 0.5).mean())
+            r['val_recall_no_www'] = float((prob[(y == 1) & ~www] >= 0.5).mean())
+            if mdl == 'gnb':   # class-wise mean / variance of the two features that carry www
+                nb, keep = m[-1], m[0].named_transformers_['num'].named_steps['drop_rare'].keep_
+                for f in ('subdom_cnt', 'dot_cnt'):
+                    k = list(np.asarray(FEATS)[keep]).index(f)
+                    for c, lab in ((0, 'benign'), (1, 'phish')):
+                        r[f'nb_{f}_mean_{lab}'], r[f'nb_{f}_var_{lab}'] = float(nb.theta_[c, k]), float(nb.var_[c, k])
             rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def run_govvn_slice(vv: pd.DataFrame, hp: dict) -> pd.DataFrame:
+    """Main configuration scored on val/test with and without gov.vn URLs (benign share of gov.vn differs by split)."""
+    tr = vv[vv['split'] == 'train']
+    rows = []
+    for mdl in ('logreg', 'gnb'):
+        m = _fit(mdl, 'num+tld', _frame(tr), tr['label'].to_numpy(), **hp[mdl])
+        for split in ('val', 'test'):
+            d = vv[vv['split'] == split]
+            for subset, dd in (('all', d), ('without_gov.vn', d[d['tld'].astype(str).str.lower() != 'gov.vn'])):
+                sc = _scores(dd['label'].to_numpy(), m.predict_proba(_frame(dd))[:, 1])
+                b = dd[dd['label'] == 0]
+                rows.append({'model': mdl, 'split': split, 'subset': subset, 'n': len(dd),
+                             'benign_gov_vn_share': float((b['tld'].astype(str).str.lower() == 'gov.vn').mean()),
+                             'macro_f1': sc['macro_f1'], 'auc': sc['auc']})
     return pd.DataFrame(rows)
 
 
@@ -324,10 +356,10 @@ def plot(out: dict, fig_dir: Path) -> None:
     fig.savefig(fig_dir / 'models_macro_f1.png', dpi=150)
     plt.close(fig)
 
-    # confusion matrices + ROC on val, main input
+    # confusion matrices on val, main input
     y = out['y']['val']
-    fig, axes = plt.subplots(1, 3, figsize=(16, 4.8))
-    for ax, mdl in zip(axes[:2], ('logreg', 'gnb')):
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.6))
+    for ax, mdl in zip(axes, ('logreg', 'gnb')):
         p = out['probs'][(mdl, 'num+tld')]['val']
         cm = confusion_matrix(y, (p >= 0.5).astype(int))
         ax.imshow(cm, cmap='Blues')
@@ -340,18 +372,8 @@ def plot(out: dict, fig_dir: Path) -> None:
         ax.set_yticks([0, 1])
         ax.set_yticklabels(['true benign', 'true phishing'])
         ax.set_title(f'{MODEL_DESC[mdl]} (val, num+tld)')
-    for mdl in ('logreg', 'gnb'):
-        for kind, ls in (('num+tld', '-'), ('lda', ':')):
-            p = out['probs'][(mdl, kind)]['val']
-            fpr, tpr, _ = roc_curve(y, p)
-            axes[2].plot(fpr, tpr, ls, color=col[mdl], label=f'{mdl} {kind} (AUC {roc_auc_score(y, p):.3f})')
-    axes[2].plot([0, 1], [0, 1], color='grey', linewidth=0.8)
-    axes[2].set_xlabel('false positive rate')
-    axes[2].set_ylabel('true positive rate')
-    axes[2].set_title('ROC on val')
-    axes[2].legend(fontsize=7)
     fig.tight_layout()
-    fig.savefig(fig_dir / 'models_confusion_roc.png', dpi=150)
+    fig.savefig(fig_dir / 'models_confusion.png', dpi=150)
     plt.close(fig)
 
     # predicted probability distribution (calibration intuition)
@@ -507,7 +529,7 @@ Hình: `figures/models_split_ratios.png`. Dữ liệu: `model_split_ratios.csv` 
 
 Dữ liệu: `model_preprocessing.csv`, `feature_skew.csv`.
 
-Hình: `figures/models_macro_f1.png`, `figures/models_confusion_roc.png` (ma trận nhầm lẫn và ROC trên val), `figures/models_probabilities.png`. Dữ liệu: `model_comparison.csv`, `model_regularization.csv`.
+Hình: `figures/models_macro_f1.png`, `figures/models_confusion.png` (ma trận nhầm lẫn và ROC trên val), `figures/models_probabilities.png`. Dữ liệu: `model_comparison.csv`, `model_regularization.csv`.
 """
     path.write_text(txt, encoding='utf-8')
 
@@ -529,5 +551,6 @@ def run_models(vv: pd.DataFrame, out_dir: Path, fig_dir: Path) -> None:
     out['examples'].to_csv(out_dir / 'example_predictions.csv', index=False)
     print('  [models] main configuration on www-stripped URLs ...', flush=True)
     run_nowww(vv, out['hp']).to_csv(out_dir / 'model_nowww.csv', index=False)
+    run_govvn_slice(vv, out['hp']).to_csv(out_dir / 'model_govvn_slice.csv', index=False)
     plot(out, fig_dir)
     write_report(out, out_dir / 'MODELS.md')

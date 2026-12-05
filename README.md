@@ -823,7 +823,7 @@ Rút ra:
 5. Mọi mô hình đều hơn hẳn dummy.
 
 ### 8.2 Nhìn kỹ hơn: ma trận nhầm lẫn, ROC, xác suất
-Đầu vào `num+tld` (hình `outputs/figures/models_confusion_roc.png`):
+Đầu vào `num+tld` (hình `outputs/figures/models_confusion.png`):
 
 | Metric | LR val | NB val | LR test | NB test |
 |---|---|---|---|---|
@@ -1046,7 +1046,7 @@ Project/
 | 1 | `load_frames` | Đọc 2 file CSV, ghép `source`/`scenario` vào | — |
 | 2 | `run_audit` | Kiểm tra dữ liệu (3.1) | `feature_audit.csv` |
 | 3 | `run_data_analysis` → `analysis.py` | **Giữa kì:** mô tả, phân tích dữ liệu, phân cụm (2.6, 4, 5). | `DATA_ANALYSIS.md`, `data_description.csv`, `data_facts.csv`, `feature_*.csv`, `pca_*.csv`, `lda_coefficients.csv`, `component_statistics.csv`, `clustering_*.csv` |
-| 4 | `run_model_comparison` → `models.py` | **Giữa kì:** hai mô hình, tỷ lệ chia, thí nghiệm log1p/scaler (3.7.4, 6–8). | `MODELS.md`, `model_comparison.csv`, `model_coefficients.csv`, `example_predictions.csv`, `model_nowww.csv`, `model_regularization.csv`, `model_split_ratios*.csv`, `model_preprocessing.csv`, `feature_skew.csv` |
+| 4 | `run_model_comparison` → `models.py` | **Giữa kì:** hai mô hình, tỷ lệ chia, thí nghiệm log1p/scaler (3.7.4, 6–8). | `MODELS.md`, `model_comparison.csv`, `model_coefficients.csv`, `example_predictions.csv`, `model_nowww.csv`, `model_govvn_slice.csv`, `model_regularization.csv`, `model_split_ratios*.csv`, `model_preprocessing.csv`, `feature_skew.csv` |
 | 5 | `run_supplementary` → `experiments.py` | Các cách xử lý khác (A.1–A.2). | `EXPERIMENTS.md` và các CSV, hình đi kèm |
 
 ---
@@ -1087,7 +1087,7 @@ Kết quả ghi đè vào `outputs/`. Seed cố định (42), nên chạy lại 
 |---|---|
 | Giữa kì: mô tả và phân tích dữ liệu (thống kê, tương quan, đuôi domain, chọn feature, PCA, LDA, phân cụm) | `outputs/DATA_ANALYSIS.md` |
 | Giữa kì: Logistic Regression vs Gaussian Naive Bayes, regularization, tỷ lệ chia, thí nghiệm log1p/scaler | `outputs/MODELS.md` |
-| Hình giữa kì, nên xem trước | `outputs/figures/`: `feature_correlation.png`, `features_by_label.png`, `pca_pairs.png`, `components_vs_label.png`, `lda_projection.png`, `cluster_scatter.png`, `models_macro_f1.png`, `models_confusion_roc.png`, `models_split_ratios.png` |
+| Hình giữa kì, nên xem trước | `outputs/figures/`: `feature_correlation.png`, `features_by_label.png`, `pca_pairs.png`, `components_vs_label.png`, `lda_projection.png`, `cluster_scatter.png`, `models_macro_f1.png`, `models_confusion.png`, `models_split_ratios.png` |
 | Các cách xử lý khác, `www.`, leave-one-source-out | `outputs/EXPERIMENTS.md` |
 | Dataset được xây dựng thế nào, nhiễu nhãn ra sao | `data/phishvn/README.md`, `data/phishvn/docs/datasheet.md` |
 

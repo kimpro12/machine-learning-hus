@@ -108,4 +108,4 @@ Hình: `figures/models_split_ratios.png`. Dữ liệu: `model_split_ratios.csv` 
 
 Dữ liệu: `model_preprocessing.csv`, `feature_skew.csv`.
 
-Hình: `figures/models_macro_f1.png`, `figures/models_confusion_roc.png` (ma trận nhầm lẫn và ROC trên val), `figures/models_probabilities.png`. Dữ liệu: `model_comparison.csv`, `model_regularization.csv`.
+Hình: `figures/models_macro_f1.png`, `figures/models_confusion.png` (ma trận nhầm lẫn và ROC trên val), `figures/models_probabilities.png`. Dữ liệu: `model_comparison.csv`, `model_regularization.csv`.
