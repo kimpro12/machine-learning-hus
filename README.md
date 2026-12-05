@@ -1046,7 +1046,7 @@ Project/
 | 1 | `load_frames` | Đọc 2 file CSV, ghép `source`/`scenario` vào | — |
 | 2 | `run_audit` | Kiểm tra dữ liệu (3.1) | `feature_audit.csv` |
 | 3 | `run_data_analysis` → `analysis.py` | **Giữa kì:** mô tả, phân tích dữ liệu, phân cụm (2.6, 4, 5). | `DATA_ANALYSIS.md`, `data_description.csv`, `data_facts.csv`, `feature_*.csv`, `pca_*.csv`, `lda_coefficients.csv`, `component_statistics.csv`, `clustering_*.csv` |
-| 4 | `run_model_comparison` → `models.py` | **Giữa kì:** hai mô hình, tỷ lệ chia, thí nghiệm log1p/scaler (3.7.4, 6–8). | `MODELS.md`, `model_comparison.csv`, `model_coefficients.csv`, `example_predictions.csv`, `model_regularization.csv`, `model_split_ratios*.csv`, `model_preprocessing.csv`, `feature_skew.csv` |
+| 4 | `run_model_comparison` → `models.py` | **Giữa kì:** hai mô hình, tỷ lệ chia, thí nghiệm log1p/scaler (3.7.4, 6–8). | `MODELS.md`, `model_comparison.csv`, `model_coefficients.csv`, `example_predictions.csv`, `model_nowww.csv`, `model_regularization.csv`, `model_split_ratios*.csv`, `model_preprocessing.csv`, `feature_skew.csv` |
 | 5 | `run_supplementary` → `experiments.py` | Các cách xử lý khác (A.1–A.2). | `EXPERIMENTS.md` và các CSV, hình đi kèm |
 
 ---

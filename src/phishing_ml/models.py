@@ -139,7 +139,10 @@ def run_comparison(vv: pd.DataFrame) -> dict:
     sweep = []
     for C in C_GRID:
         m = _fit('logreg', 'num+tld', Xtr, ytr, C=C)
-        sweep.append({'model': 'logreg', 'param': 'C', 'value': C,
+        w = m[-1].coef_[0]
+        tld_names = list(m[0].named_transformers_['tld'].get_feature_names_out(['tld']))
+        sweep.append({'model': 'logreg', 'param': 'C', 'value': C, 'w_norm': float(np.linalg.norm(w)),
+                      'w_gov_vn': float(w[len(FEATS) + tld_names.index('tld_gov.vn')]),
                       'train_macro_f1': _scores(ytr, m.predict_proba(Xtr)[:, 1])['macro_f1'],
                       'val_macro_f1': _scores(yva, m.predict_proba(Xva)[:, 1])['macro_f1']})
     for drop in (False, True):
@@ -202,6 +205,25 @@ def example_predictions(models: dict) -> pd.DataFrame:
         X = pd.DataFrame([x])
         for name, m in models.items():
             rows.append({'url': u, 'model': name, 'p_phishing': float(m.predict_proba(X)[:, 1][0])})
+    return pd.DataFrame(rows)
+
+
+def run_nowww(vv: pd.DataFrame, hp: dict) -> pd.DataFrame:
+    """Main configuration (num+tld, chosen HPs) re-fitted on URLs whose leading 'www.' is stripped."""
+    from .experiments import strip_www
+    nw = vv.copy()
+    f = pd.DataFrame([phishvn_features(u) for u in nw['url'].map(strip_www).tolist()], index=nw.index)
+    nw[FEATS] = f[FEATS]
+    rows = []
+    for label, df in (('original', vv), ('www_stripped', nw)):
+        tr, va, te = (df[df['split'] == s] for s in ('train', 'val', 'test'))
+        for mdl in ('logreg', 'gnb'):
+            m = _fit(mdl, 'num+tld', _frame(tr), tr['label'].to_numpy(), **hp[mdl])
+            r = {'urls': label, 'model': mdl}
+            for split, d in (('val', va), ('test', te)):
+                sc = _scores(d['label'].to_numpy(), m.predict_proba(_frame(d))[:, 1])
+                r[f'{split}_macro_f1'], r[f'{split}_auc'] = sc['macro_f1'], sc['auc']
+            rows.append(r)
     return pd.DataFrame(rows)
 
 
@@ -505,5 +527,7 @@ def run_models(vv: pd.DataFrame, out_dir: Path, fig_dir: Path) -> None:
     out['sweep'].to_csv(out_dir / 'model_regularization.csv', index=False)
     out['coef'].to_csv(out_dir / 'model_coefficients.csv', index=False)
     out['examples'].to_csv(out_dir / 'example_predictions.csv', index=False)
+    print('  [models] main configuration on www-stripped URLs ...', flush=True)
+    run_nowww(vv, out['hp']).to_csv(out_dir / 'model_nowww.csv', index=False)
     plot(out, fig_dir)
     write_report(out, out_dir / 'MODELS.md')
