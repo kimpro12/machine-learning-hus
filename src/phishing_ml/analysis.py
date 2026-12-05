@@ -104,6 +104,34 @@ def describe_data(vv: pd.DataFrame) -> dict:
     return {'balance': bal.reset_index(), 'numeric': num, 'tld': top, 'n_tld': int(ct.shape[0])}
 
 
+def data_facts(vv: pd.DataFrame) -> pd.DataFrame:
+    """Small counts quoted in the report: TLD coverage, unseen TLDs, tiers, subdomain counts, path/query."""
+    tr, va, te = (vv[vv['split'] == s] for s in ('train', 'val', 'test'))
+    t = lambda d: d['tld'].fillna('').astype(str).str.lower()  # noqa: E731
+    vc = t(tr).value_counts()
+    seen = set(vc.index)
+    rows = [
+        ('n_tld_train', len(vc), 'số đuôi tên miền khác nhau trong tập huấn luyện'),
+        ('n_tld_train_le5', int((vc <= 5).sum()), 'số đuôi xuất hiện không quá 5 lần'),
+        ('top20_tld_share_train', float(vc.head(TOP_TLD).sum() / len(tr)), 'tỷ lệ URL huấn luyện thuộc 20 đuôi phổ biến nhất'),
+        ('unseen_tld_share_val', float((~t(va).isin(seen)).mean()), 'tỷ lệ URL kiểm định có đuôi không có trong tập huấn luyện'),
+        ('unseen_tld_share_test', float((~t(te).isin(seen)).mean()), 'tỷ lệ URL kiểm tra có đuôi không có trong tập huấn luyện'),
+        ('no_path_share_all', float((vv['path_len'] == 0).mean()), 'tỷ lệ URL không có đường dẫn (toàn bộ dữ liệu)'),
+        ('no_query_share_all', float((vv['query_len'] == 0).mean()), 'tỷ lệ URL không có tham số (toàn bộ dữ liệu)'),
+        ('digit_cnt_q75_phishing_train', float(tr.loc[tr['label'] == 1, 'digit_cnt'].quantile(0.75)),
+         'phân vị 75% của số chữ số, URL phishing huấn luyện'),
+        ('is_ip_nonzero_all', int((vv['is_ip'] != 0).sum()), 'số URL có host là địa chỉ IP'),
+    ]
+    for k, n in vv['tier'].value_counts().items():
+        rows.append((f'tier_{k}', int(n), 'số URL theo mức tin cậy của nhãn'))
+    sub = tr['subdom_cnt'].clip(upper=2).astype(int)
+    for k, g in tr.groupby(sub):
+        name = '2+' if k == 2 else str(k)
+        rows.append((f'subdom_{name}_benign_train', int((g['label'] == 0).sum()), 'số URL hợp lệ theo số tên miền con'))
+        rows.append((f'subdom_{name}_phishing_train', int((g['label'] == 1).sum()), 'số URL phishing theo số tên miền con'))
+    return pd.DataFrame(rows, columns=['name', 'value', 'note'])
+
+
 # ---------------------------------------------------------------- A1 ranking + selection
 def feature_ranking(tr: pd.DataFrame, va: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     ytr, yva = tr['label'].to_numpy(), va['label'].to_numpy()
@@ -737,7 +765,7 @@ Không chuẩn hóa thì PC1 chiếm {pct(raw['pc1_var'])} phương sai và bị
 ### A2.3 Phương sai lớn có đồng nghĩa với hữu ích cho việc phân loại không?
 {_table(pa, ['component', 'var_ratio', 'single_pc_val_auc'], {'var_ratio': pct})}
 
-PC phân biệt phishing tốt nhất khi đứng một mình là **{best_pc['component']}** (AUC {_f(best_pc['single_pc_val_auc'])}), dù nó chỉ chiếm {pct(best_pc['var_ratio'])} phương sai. PCA chọn hướng theo **phương sai**, không theo **nhãn**; hướng biến thiên nhiều nhất không nhất thiết là hướng tách phishing khỏi benign. Điều này giải thích vì sao giảm chiều bằng PCA làm accuracy giảm (RQ3 trong `QUICK_RESULTS.md`).
+PC phân biệt phishing tốt nhất khi đứng một mình là **{best_pc['component']}** (AUC {_f(best_pc['single_pc_val_auc'])}), dù nó chỉ chiếm {pct(best_pc['var_ratio'])} phương sai. PCA chọn hướng theo **phương sai**, không theo **nhãn**; hướng biến thiên nhiều nhất không nhất thiết là hướng tách phishing khỏi benign. Điều này giải thích vì sao giảm chiều bằng PCA làm hồi quy logistic kém đi (`MODELS.md`).
 
 ### A2.4 Lượng thông tin được giữ lại (explained variance)
 {ev_head}
@@ -863,6 +891,7 @@ def run_analysis(vv: pd.DataFrame, out_dir: Path, fig_dir: Path) -> None:
     desc['balance'].to_csv(out_dir / 'class_balance.csv', index=False)
     desc['numeric'].to_csv(out_dir / 'data_description.csv', index=False)
     desc['tld'].to_csv(out_dir / 'tld_by_label.csv', index=False)
+    data_facts(vv).to_csv(out_dir / 'data_facts.csv', index=False)
     print('  [analysis] A1 feature ranking + selection ...', flush=True)
     rank, curve, l1 = feature_ranking(tr, va)
     rank.to_csv(out_dir / 'feature_ranking.csv', index=False)

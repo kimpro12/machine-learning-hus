@@ -1,0 +1,19 @@
+name,value,note
+n_tld_train,439.0,số đuôi tên miền khác nhau trong tập huấn luyện
+n_tld_train_le5,294.0,số đuôi xuất hiện không quá 5 lần
+top20_tld_share_train,0.8695711073179984,tỷ lệ URL huấn luyện thuộc 20 đuôi phổ biến nhất
+unseen_tld_share_val,0.010459675199559593,tỷ lệ URL kiểm định có đuôi không có trong tập huấn luyện
+unseen_tld_share_test,0.006486970137568504,tỷ lệ URL kiểm tra có đuôi không có trong tập huấn luyện
+no_path_share_all,0.9966300173205813,tỷ lệ URL không có đường dẫn (toàn bộ dữ liệu)
+no_query_share_all,0.999171624369305,tỷ lệ URL không có tham số (toàn bộ dữ liệu)
+digit_cnt_q75_phishing_train,2.0,"phân vị 75% của số chữ số, URL phishing huấn luyện"
+is_ip_nonzero_all,0.0,số URL có host là địa chỉ IP
+tier_bronze,34119.0,số URL theo mức tin cậy của nhãn
+tier_gold,9593.0,số URL theo mức tin cậy của nhãn
+tier_silver,9404.0,số URL theo mức tin cậy của nhãn
+subdom_0_benign_train,6995.0,số URL hợp lệ theo số tên miền con
+subdom_0_phishing_train,12685.0,số URL phishing theo số tên miền con
+subdom_1_benign_train,2972.0,số URL hợp lệ theo số tên miền con
+subdom_1_phishing_train,13085.0,số URL phishing theo số tên miền con
+subdom_2+_benign_train,1037.0,số URL hợp lệ theo số tên miền con
+subdom_2+_phishing_train,135.0,số URL phishing theo số tên miền con

@@ -2,7 +2,6 @@
 data/raw/
 data/processed/
 data/external/
-archive/phiusiil/data/
 raw_dl/
 *.zip
 # outputs: track reports/metrics/figures (small); models stay ignored via *.joblib

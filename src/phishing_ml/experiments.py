@@ -39,7 +39,7 @@ from .transformers import KMeansOneHot, resample_indices
 
 SEED = 42
 N_BOOT = 1000
-C = 10.0  # same C as the main benchmark's selected logreg_C10
+C = 10.0  # fixed LogReg C for all variants
 
 # Each PhishVN source contains a single label; families group near-duplicate sources
 # so that holding one out does not leave its sibling in train.
@@ -75,7 +75,7 @@ def build_variants() -> list[dict]:
         ('num', Pipeline(_num(('log1p', _log1p()), ('scale', StandardScaler()))), FEATS),
     ])
     return [
-        dict(name='num_standard', desc='baseline: median impute + StandardScaler (= main benchmark logreg_C10)',
+        dict(name='num_standard', desc='baseline: median impute + StandardScaler',
              make=lambda: Pipeline(_num(('scale', StandardScaler()), ('clf', _logreg()))), x='num', thr='fixed'),
         dict(name='num_log1p', desc='log1p before scaling (counts are heavily right-skewed)',
              make=lambda: Pipeline(_num(('log1p', _log1p()), ('scale', StandardScaler()), ('clf', _logreg()))), x='num', thr='fixed'),
@@ -451,7 +451,7 @@ def write_report(prep: pd.DataFrame, loso: pd.DataFrame, ngrams: pd.DataFrame, s
     txt = f"""# PhishVN — Thí nghiệm bổ sung: tiền xử lý + leave-one-source-out
 
 Logistic Regression C=10, tập FULL. Nhãn: `1` phishing / `0` benign, lớp dương = phishing.
-**Đây là thí nghiệm thứ hai, chạy sau benchmark chính** (test chính đã mở một lần cho `logreg_C10`). Mọi lựa chọn (ngưỡng, biến thể tốt nhất) dựa trên **val**; test chỉ dùng để chấm. Kết quả này không thay thế model chính trong `DECISION.md`.
+Mọi lựa chọn (ngưỡng, biến thể tốt nhất) dựa trên **val**; test chỉ dùng để chấm.
 
 ## 0. Phát hiện chính: tiền tố `www.` là dấu vết thu thập dữ liệu
 

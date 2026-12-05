@@ -5,18 +5,18 @@
 
 ## Biên dịch
 
-**Overleaf:** tải cả thư mục `report/` lên (gồm `figures/` và `HUS.png`), mở `main-vi.tex`, bấm Recompile. Compiler mặc định pdfLaTeX dùng được; chọn XeLaTeX (Menu → Compiler) nếu muốn đúng font Times New Roman.
+**Overleaf:** tải cả thư mục `report/` lên (gồm `figures/` và `HUS.png`), mở `main-vi.tex`, biên dịch bằng pdfLaTeX (mặc định).
 
 **Trên máy (MiKTeX hoặc TeX Live):**
 ```bash
 cd report
 pdflatex main-vi.tex && pdflatex main-vi.tex     # chạy 2 lần để có mục lục, số hình/bảng
-# hoặc: xelatex main-vi.tex && xelatex main-vi.tex
+
 ```
 
 ## Định dạng theo yêu cầu của đề
 - A4, lề 2 cm, chữ 13 pt, giãn dòng 1.3, căn đều hai bên.
-- Font: XeLaTeX dùng Times New Roman nếu máy có, nếu không thì dùng TeX Gyre Termes. pdfLaTeX dùng TeX Gyre Termes (bản tương đương Times, có dấu tiếng Việt).
+- Font: giữ nguyên như template của môn (gói `vietnam`, biên dịch bằng pdfLaTeX).
 - Đề yêu cầu khoảng 15–20 trang; kiểm tra lại số trang sau khi biên dịch.
 
 ## Cần điền trước khi nộp

@@ -26,7 +26,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-norecursedirs = ["archive"]
+norecursedirs = []
 
 [tool.ruff]
 target-version = "py311"

@@ -337,7 +337,7 @@ Lý do: các danh sách benign (Tranco, tinnhiem) lưu website dưới dạng do
 Cùng một trang Shopee thật, chỉ thêm `www.` mà bị coi là lừa đảo. Ngoài đời, `www.example.com` và `example.com` là cùng một trang, và người dùng gõ hay dán link có `www.` rất thường xuyên. Đây là giới hạn của dataset mà mọi kết quả bên dưới cần được đọc kèm.
 
 > **❓ Thầy có thể hỏi: biết `www.` là dấu vết thu thập, sao không xóa nó đi?**
-> Có thể, nhưng có cái giá. Xóa `www.` thì model không học được quy tắc sai đó nữa, nhưng điểm trên PhishVN sẽ **giảm** vì dataset "thưởng" cho quy tắc sai này (Phụ lục A.2: mô hình đọc chuỗi URL giảm từ 0.938 xuống 0.918 macro-F1 khi bỏ `www.`). Phần giữa kì giữ nguyên feature như tác giả dataset công bố, để kết quả so sánh được với người khác, và **báo cáo rõ** giới hạn này thay vì giấu nó. Điểm giảm khi bỏ `www.` chính là thước đo "bao nhiêu phần điểm số đến từ dấu vết thu thập".
+> Có thể, nhưng có cái giá. Xóa `www.` thì model không học được quy tắc sai đó nữa, nhưng điểm trên PhishVN sẽ **giảm** vì dataset "thưởng" cho quy tắc sai này (Phụ lục A.1: mô hình đọc chuỗi URL giảm từ 0.938 xuống 0.918 macro-F1 khi bỏ `www.`). Phần giữa kì giữ nguyên feature như tác giả dataset công bố, để kết quả so sánh được với người khác, và **báo cáo rõ** giới hạn này thay vì giấu nó. Điểm giảm khi bỏ `www.` chính là thước đo "bao nhiêu phần điểm số đến từ dấu vết thu thập".
 
 ---
 
@@ -627,7 +627,7 @@ Hình `outputs/figures/cluster_scatter.png` vẽ train lên mặt phẳng PC1–
 Số liệu: `outputs/clustering_selection.csv`, `outputs/cluster_profiles.csv`.
 
 ### 5.4 Kết luận phân cụm
-Dữ liệu có cấu trúc cụm, nhưng **cụm khớp với nguồn thu thập hơn là với nhãn**, và hai cụm lớn nhất tách nhau theo `www.`. Phân cụm không tự tách được phishing khỏi benign; nó xác nhận lại hai giới hạn của dataset đã thấy ở mục 4: dữ liệu phân nhóm theo nguồn, và dấu vết `www.` (Phụ lục A.3 kiểm tra thêm điều này).
+Dữ liệu có cấu trúc cụm, nhưng **cụm khớp với nguồn thu thập hơn là với nhãn**, và hai cụm lớn nhất tách nhau theo `www.`. Phân cụm không tự tách được phishing khỏi benign; nó xác nhận lại hai giới hạn của dataset đã thấy ở mục 4: dữ liệu phân nhóm theo nguồn, và dấu vết `www.` (Phụ lục A.2 kiểm tra thêm điều này).
 
 ---
 
@@ -981,17 +981,10 @@ Tổng hợp các câu kiểm tra hiểu sâu. Cột "Trả lời ngắn" là c�
 
 ## Phụ lục A. Các thí nghiệm làm thêm
 
-Các thí nghiệm dưới đây được làm trước phần giữa kì, nằm ngoài yêu cầu của đề. Code và kết quả vẫn được giữ trong repo (`pipeline.py`, `experiments.py`; chạy bằng `python -m phishing_ml.cli run`).
+Các thí nghiệm dưới đây nằm ngoài yêu cầu của đề. Code ở `experiments.py`, chạy bằng `python -m phishing_ml.cli experiments`.
 
-### A.1 Benchmark ban đầu: Logistic Regression, Random Forest, Linear SVM
-- **Cấu hình:** 10 cấu hình (dummy; Logistic Regression C = 0.1, 1, 10; Random Forest 200 cây với 3 bộ `max_depth`/`min_samples_leaf`; Linear SVM C = 0.1, 1, 10), trên **21 feature số** chỉ qua median + `StandardScaler` (không `log1p`, không đuôi domain). Chọn trên val, đóng băng, chấm test đúng một lần.
-- **Random Forest:** xây 200 **cây quyết định**. Mỗi cây là chuỗi câu hỏi có/không kiểu "`digit_cnt` > 3?" → "`tld_len` ≤ 2?" → … Mỗi cây học trên một phần dữ liệu ngẫu nhiên, kết quả cuối theo đa số phiếu. Bắt được quan hệ phi tuyến, không cần chuẩn hóa.
-- **Linear SVM:** tìm siêu phẳng chia hai lớp sao cho **khoảng cách từ siêu phẳng tới các điểm gần nhất** là lớn nhất.
-- **Kết quả:** chọn **Logistic Regression C = 10**. Test: accuracy 0.903 [khoảng tin cậy 95%: 0.896, 0.909], F1 0.919, macro-F1 0.898, ROC-AUC 0.958. Chi tiết: `outputs/DECISION.md`, `outputs/QUICK_RESULTS.md`.
-- **Tập `GOLDSILVER`** (chỉ tier gold và silver, mục 2.3): val chỉ có 24 URL phishing trong 1,585 URL. Model "luôn đoán benign" đạt accuracy 98.5%, cao hơn Random Forest (96.7%), nhưng không bắt được URL phishing nào (F1 = 0).
-
-### A.2 Các cách xử lý dữ liệu khác
-Cùng Logistic Regression C = 10 của A.1, chỉ thay cách xử lý dữ liệu. Δ là chênh lệch macro-F1 so với baseline trên test (khoảng tin cậy 95% bootstrap ghép cặp, p-value McNemar). Chi tiết: `outputs/EXPERIMENTS.md`.
+### A.1 Các cách xử lý dữ liệu khác
+Logistic Regression C = 10 trên 21 feature số, chỉ thay cách xử lý dữ liệu. Δ là chênh lệch macro-F1 so với baseline trên test (khoảng tin cậy 95% bootstrap ghép cặp, p-value McNemar). Chi tiết: `outputs/EXPERIMENTS.md`.
 
 | Cách xử lý | Làm gì | Test macro-F1 | Δ so với baseline |
 |---|---|---|---|
@@ -1007,12 +1000,10 @@ Cùng Logistic Regression C = 10 của A.1, chỉ thay cách xử lý dữ liệ
 
 Rút ra: đọc trực tiếp chuỗi URL (TF-IDF) tốt hơn 21 feature đếm; đổi cách scale hầu như không giúp Logistic Regression (khớp với mục 3.7.4); `class_weight` và undersampling chỉ dịch ngưỡng quyết định; bỏ `www.` làm điểm giảm 0.020, đó là phần điểm mà dấu vết thu thập `www.` (mục 3.8) "tặng" cho mô hình.
 
-Thí nghiệm này chạy **sau khi** test đã mở cho model của A.1, nên được trình bày như một thí nghiệm thứ hai và không thay model đó.
-
-### A.3 Leave-one-source-out: model có học vẹt nguồn không?
+### A.2 Leave-one-source-out: model có học vẹt nguồn không?
 Vì mỗi nguồn chỉ có một nhãn (mục 2.2): **bỏ hẳn một nguồn ra khỏi train**, train lại, rồi đo xem model có nhận ra URL của nguồn đó không. URL benign của tinnhiem được nhận đúng 93–97% khi nguồn này có trong train, nhưng chỉ **7–12%** khi bị loại khỏi train; với Tranco là 36–79% → **15–23%**. Model phụ thuộc rất nặng vào nguồn, và đó là giới hạn của chính dataset.
 
-### A.4 Công cụ đo độ tin cậy của con số
+### A.3 Công cụ đo độ tin cậy của con số
 - **Khoảng tin cậy Clopper–Pearson** cho accuracy: nếu chấm trên một bộ test khác cùng kích thước, kết quả nhiều khả năng rơi trong khoảng này.
 - **Kiểm định McNemar:** khi so hai model trên cùng bộ test, chỉ xét những URL mà hai model đoán **khác nhau**, để biết chênh lệch có phải do may rủi.
 - **Bootstrap ghép cặp:** lấy mẫu lại bộ test 1,000 lần, mỗi lần tính chênh lệch macro-F1 giữa hai model, để được khoảng tin cậy của chênh lệch.
@@ -1033,17 +1024,15 @@ Project/
 │   ├── analysis.py               ← thống kê, tương quan, chọn feature, PCA, LDA, phân cụm (mục 2.6, 3.5, 4, 5)
 │   ├── models.py                 ← Logistic Regression vs Gaussian NB, tỷ lệ chia, thí nghiệm log1p/scaler (mục 3.5–3.7, 6–8)
 │   ├── transformers.py           ← bỏ feature gần hằng số, cụm K-Means làm feature, undersampling
-│   ├── pipeline.py               ← nối mọi bước; benchmark ban đầu       (Phụ lục A.1)
-│   ├── preprocess.py             ← imputer → scaler → model cho benchmark ban đầu
-│   ├── experiments.py            ← các cách xử lý khác, leave-one-source-out (Phụ lục A.2–A.3)
-│   └── evaluate.py               ← metric + khoảng tin cậy               (Phụ lục A.4)
+│   ├── pipeline.py               ← đọc dữ liệu, kiểm tra dữ liệu, nối mọi bước
+│   ├── experiments.py            ← các cách xử lý khác, leave-one-source-out (Phụ lục A.1–A.2)
+│   └── evaluate.py               ← metric + khoảng tin cậy               (Phụ lục A.3)
 ├── tests/                        ← test tự động (pytest)
 ├── data/                         ← dữ liệu (CSV không có trong git)
 │   └── phishvn/                  ← PhishVN: README, docs/, MANIFEST.txt, data/*.csv
 ├── outputs/                      ← mọi kết quả (sinh tự động, đừng sửa tay)
 │   ├── DATA_ANALYSIS.md          ← giữa kì: mô tả và phân tích dữ liệu
 │   ├── MODELS.md                 ← giữa kì: Logistic Regression vs Gaussian Naive Bayes, thí nghiệm log1p/scaler
-│   ├── DECISION.md, QUICK_RESULTS.md ← phụ lục: benchmark ban đầu
 │   ├── EXPERIMENTS.md            ← phụ lục: các cách xử lý khác
 │   ├── *.csv                     ← bảng số liệu
 │   └── figures/                  ← hình
@@ -1056,11 +1045,9 @@ Project/
 | 0 | `missing_inputs` | Kiểm tra đủ file dữ liệu; thiếu thì dừng và in ra file nào thiếu | — |
 | 1 | `load_frames` | Đọc 2 file CSV, ghép `source`/`scenario` vào | — |
 | 2 | `run_audit` | Kiểm tra dữ liệu (3.1) | `feature_audit.csv` |
-| 3 | `run_quick`, `run_final_test` | Benchmark ban đầu (A.1) | `quick_val_*.csv`, `classification_metrics.csv`, `test_by_*.csv` |
-| 5 | `run_pca_cluster`, `run_figures`, `write_reports` | PCA, phân cụm, hình và báo cáo của benchmark ban đầu | `pca_results.csv`, `clustering_results.csv`, `DECISION.md`, `QUICK_RESULTS.md` |
-| 6 | `run_data_analysis` → `analysis.py` | **Giữa kì:** mô tả, phân tích dữ liệu, phân cụm (2.6, 4, 5). Bỏ qua khi `--mode quick` | `DATA_ANALYSIS.md`, `data_description.csv`, `feature_*.csv`, `pca_*.csv`, `lda_coefficients.csv`, `component_statistics.csv`, `clustering_*.csv` |
-| 7 | `run_model_comparison` → `models.py` | **Giữa kì:** hai mô hình, tỷ lệ chia, thí nghiệm log1p/scaler (3.7.4, 6–8). Bỏ qua khi `--mode quick` | `MODELS.md`, `model_comparison.csv`, `model_regularization.csv`, `model_split_ratios*.csv`, `model_preprocessing.csv`, `feature_skew.csv` |
-| 8 | `run_supplementary` → `experiments.py` | Các cách xử lý khác (A.2–A.3). Bỏ qua khi `--mode quick` | `EXPERIMENTS.md` và các CSV, hình đi kèm |
+| 3 | `run_data_analysis` → `analysis.py` | **Giữa kì:** mô tả, phân tích dữ liệu, phân cụm (2.6, 4, 5). | `DATA_ANALYSIS.md`, `data_description.csv`, `data_facts.csv`, `feature_*.csv`, `pca_*.csv`, `lda_coefficients.csv`, `component_statistics.csv`, `clustering_*.csv` |
+| 4 | `run_model_comparison` → `models.py` | **Giữa kì:** hai mô hình, tỷ lệ chia, thí nghiệm log1p/scaler (3.7.4, 6–8). | `MODELS.md`, `model_comparison.csv`, `model_coefficients.csv`, `example_predictions.csv`, `model_regularization.csv`, `model_split_ratios*.csv`, `model_preprocessing.csv`, `feature_skew.csv` |
+| 5 | `run_supplementary` → `experiments.py` | Các cách xử lý khác (A.1–A.2). | `EXPERIMENTS.md` và các CSV, hình đi kèm |
 
 ---
 
@@ -1085,9 +1072,8 @@ python -m phishing_ml.cli models             # Logistic Regression vs Gaussian N
 
 **Chạy mọi thứ, kể cả phụ lục:**
 ```bash
-python -m phishing_ml.cli run --mode quick   # chỉ benchmark ban đầu (A.1), ≈1 phút
-python -m phishing_ml.cli run                # tất cả: benchmark, phân tích dữ liệu, hai mô hình, thí nghiệm bổ sung, ≈10 phút
-python -m phishing_ml.cli experiments        # chỉ các cách xử lý khác (A.2–A.3), ≈4 phút
+python -m phishing_ml.cli run                # tất cả: kiểm tra dữ liệu, phân tích dữ liệu, hai mô hình, thí nghiệm bổ sung, ≈8 phút
+python -m phishing_ml.cli experiments        # chỉ các cách xử lý khác (A.1–A.2), ≈4 phút
 ```
 Kết quả ghi đè vào `outputs/`. Seed cố định (42), nên chạy lại ra cùng số liệu (chỉ cột thời gian chạy thay đổi). Nếu thiếu dữ liệu, lệnh in `BLOCKED` kèm danh sách file thiếu.
 
@@ -1102,7 +1088,6 @@ Kết quả ghi đè vào `outputs/`. Seed cố định (42), nên chạy lại 
 | Giữa kì: mô tả và phân tích dữ liệu (thống kê, tương quan, đuôi domain, chọn feature, PCA, LDA, phân cụm) | `outputs/DATA_ANALYSIS.md` |
 | Giữa kì: Logistic Regression vs Gaussian Naive Bayes, regularization, tỷ lệ chia, thí nghiệm log1p/scaler | `outputs/MODELS.md` |
 | Hình giữa kì, nên xem trước | `outputs/figures/`: `feature_correlation.png`, `features_by_label.png`, `pca_pairs.png`, `components_vs_label.png`, `lda_projection.png`, `cluster_scatter.png`, `models_macro_f1.png`, `models_confusion_roc.png`, `models_split_ratios.png` |
-| Benchmark ban đầu, phân tích theo nguồn và tier | `outputs/DECISION.md`, `outputs/QUICK_RESULTS.md`, `outputs/test_by_*.csv` |
 | Các cách xử lý khác, `www.`, leave-one-source-out | `outputs/EXPERIMENTS.md` |
 | Dataset được xây dựng thế nào, nhiễu nhãn ra sao | `data/phishvn/README.md`, `data/phishvn/docs/datasheet.md` |
 

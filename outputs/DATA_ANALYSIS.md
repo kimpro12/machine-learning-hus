@@ -152,7 +152,7 @@ Không chuẩn hóa thì PC1 chiếm 81.6% phương sai và bị chi phối bở
 | PC9 | 1.5% | 0.536 |
 | PC10 | 1.2% | 0.509 |
 
-PC phân biệt phishing tốt nhất khi đứng một mình là **PC3** (AUC 0.704), dù nó chỉ chiếm 15.1% phương sai. PCA chọn hướng theo **phương sai**, không theo **nhãn**; hướng biến thiên nhiều nhất không nhất thiết là hướng tách phishing khỏi benign. Điều này giải thích vì sao giảm chiều bằng PCA làm accuracy giảm (RQ3 trong `QUICK_RESULTS.md`).
+PC phân biệt phishing tốt nhất khi đứng một mình là **PC3** (AUC 0.704), dù nó chỉ chiếm 15.1% phương sai. PCA chọn hướng theo **phương sai**, không theo **nhãn**; hướng biến thiên nhiều nhất không nhất thiết là hướng tách phishing khỏi benign. Điều này giải thích vì sao giảm chiều bằng PCA làm hồi quy logistic kém đi (`MODELS.md`).
 
 ### A2.4 Lượng thông tin được giữ lại (explained variance)
 | Số PC giữ lại | 2 | 5 | 7 (= 1/3 số chiều, ≥ 90%) | 9 (≥ 95%) |

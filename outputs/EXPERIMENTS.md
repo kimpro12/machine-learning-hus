@@ -1,7 +1,7 @@
 # PhishVN — Thí nghiệm bổ sung: tiền xử lý + leave-one-source-out
 
 Logistic Regression C=10, tập FULL. Nhãn: `1` phishing / `0` benign, lớp dương = phishing.
-**Đây là thí nghiệm thứ hai, chạy sau benchmark chính** (test chính đã mở một lần cho `logreg_C10`). Mọi lựa chọn (ngưỡng, biến thể tốt nhất) dựa trên **val**; test chỉ dùng để chấm. Kết quả này không thay thế model chính trong `DECISION.md`.
+Mọi lựa chọn (ngưỡng, biến thể tốt nhất) dựa trên **val**; test chỉ dùng để chấm.
 
 ## 0. Phát hiện chính: tiền tố `www.` là dấu vết thu thập dữ liệu
 
@@ -38,7 +38,7 @@ Trong PhishVN, URL benign gần như được lưu dưới dạng domain trần 
 | `num_kmeans_onehot` | 0.50 | 0.8724 | 0.9220 | 0.7858 | 0.9026 [0.896, 0.909] | 0.9192 | 0.8983 | 0.9603 |
 
 Mô tả biến thể:
-- `num_standard`: baseline: median impute + StandardScaler (= main benchmark logreg_C10)
+- `num_standard`: baseline: median impute + StandardScaler
 - `num_log1p`: log1p before scaling (counts are heavily right-skewed)
 - `num_quantile`: QuantileTransformer -> normal (rank-based, outlier-proof)
 - `num_log1p_balanced`: log1p + class_weight=balanced (threshold 0.5)

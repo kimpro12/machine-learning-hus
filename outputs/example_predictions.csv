@@ -1,0 +1,13 @@
+url,model,p_phishing
+https://shopee.vn,logreg (num+tld),0.09472057032726082
+https://shopee.vn,gnb (num+tld),0.035025557223296054
+https://shopee.vn,"gnb plain (21 numeric, var_smoothing 1e-9)",4.788593660374279e-25
+https://www.shopee.vn,logreg (num+tld),0.7978385112372641
+https://www.shopee.vn,gnb (num+tld),0.032598029975871246
+https://www.shopee.vn,"gnb plain (21 numeric, var_smoothing 1e-9)",4.918715642242423e-25
+https://dichvucong.gov.vn/p/home/dvc-trang-chu.html,logreg (num+tld),0.0003291037052667883
+https://dichvucong.gov.vn/p/home/dvc-trang-chu.html,gnb (num+tld),4.4220922219616305e-08
+https://dichvucong.gov.vn/p/home/dvc-trang-chu.html,"gnb plain (21 numeric, var_smoothing 1e-9)",1.0
+https://www.abcbank-xacthuc.com/dang-nhap?id=12345,logreg (num+tld),0.9999999956960417
+https://www.abcbank-xacthuc.com/dang-nhap?id=12345,gnb (num+tld),0.9999949633722742
+https://www.abcbank-xacthuc.com/dang-nhap?id=12345,"gnb plain (21 numeric, var_smoothing 1e-9)",1.0

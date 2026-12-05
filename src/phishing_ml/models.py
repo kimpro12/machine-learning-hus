@@ -39,9 +39,16 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, PowerTransformer, StandardScaler
 
 from .features import PHISHVN_FEATURES as FEATS
+from .features import _host_of, _split_host, phishvn_features
 from .transformers import NearConstantDrop
 
 SEED = 42
+EXAMPLE_URLS = [   # URLs whose predictions are quoted in the report
+    'https://shopee.vn',
+    'https://www.shopee.vn',
+    'https://dichvucong.gov.vn/p/home/dvc-trang-chu.html',
+    'https://www.abcbank-xacthuc.com/dang-nhap?id=12345',
+]
 TOP_TLD = 20
 C_GRID = [0.01, 0.1, 1.0, 10.0, 100.0]
 VS_GRID = [1e-9, 1e-6, 1e-3, 1e-1]   # GaussianNB var_smoothing
@@ -161,10 +168,11 @@ def run_comparison(vv: pd.DataFrame) -> dict:
             'worst': [(f, float(contrib[f]), float(zero_benign[f])) for f in contrib.index[:5]],
             'dropped': [f for f in FEATS if (tr[f] == 0).mean() >= 0.99]}
 
-    rows, probs = [], {}
+    rows, probs, fitted = [], {}, {}
     for kind in INPUTS:
         for mdl in ('logreg', 'gnb'):
             m = _fit(mdl, kind, Xtr, ytr, **hp[mdl])
+            fitted[(mdl, kind)] = m
             p_tr, p_va, p_te = (m.predict_proba(X)[:, 1] for X in (Xtr, Xva, Xte))
             probs[(mdl, kind)] = {'val': p_va, 'test': p_te}
             r = {'model': mdl, 'input': kind, 'n_dims': int(m[:-1].transform(Xtr.iloc[:2]).shape[1])}
@@ -174,7 +182,27 @@ def run_comparison(vv: pd.DataFrame) -> dict:
             rows.append(r)
     res = pd.DataFrame(rows)
     diag['lda_pred_diff'] = int(((probs[('logreg', 'lda')]['val'] >= 0.5) != (probs[('gnb', 'lda')]['val'] >= 0.5)).sum())
-    return {'results': res, 'sweep': sweep, 'hp': hp, 'probs': probs, 'diag': diag, 'y': {'val': yva, 'test': yte}}
+    lr = fitted[('logreg', 'num+tld')]
+    names = list(FEATS) + list(lr[0].named_transformers_['tld'].get_feature_names_out(['tld']))
+    coef = pd.DataFrame({'feature': names, 'coef': lr[-1].coef_[0]})
+    coef['kind'] = np.where(coef['feature'].str.startswith('tld_'), 'tld one-hot (0->1)', 'numeric (1 SD of log1p)')
+    coef = coef.sort_values('coef').reset_index(drop=True)
+    ex = example_predictions({'logreg (num+tld)': lr, 'gnb (num+tld)': fitted[('gnb', 'num+tld')],
+                              'gnb plain (21 numeric, var_smoothing 1e-9)': plain})
+    return {'results': res, 'sweep': sweep, 'hp': hp, 'probs': probs, 'diag': diag, 'y': {'val': yva, 'test': yte},
+            'coef': coef, 'examples': ex}
+
+
+def example_predictions(models: dict) -> pd.DataFrame:
+    """P(phishing) of a few hand-picked URLs, features computed with the same extractor as the dataset."""
+    rows = []
+    for u in EXAMPLE_URLS:
+        x = phishvn_features(u)
+        x['tld'] = _split_host(_host_of(u))[1].lower()
+        X = pd.DataFrame([x])
+        for name, m in models.items():
+            rows.append({'url': u, 'model': name, 'p_phishing': float(m.predict_proba(X)[:, 1][0])})
+    return pd.DataFrame(rows)
 
 
 def run_ratio_splits(vv: pd.DataFrame, hp: dict) -> pd.DataFrame:
@@ -475,5 +503,7 @@ def run_models(vv: pd.DataFrame, out_dir: Path, fig_dir: Path) -> None:
     out['prep']['skew'].to_csv(out_dir / 'feature_skew.csv', index=False)
     out['results'].to_csv(out_dir / 'model_comparison.csv', index=False)
     out['sweep'].to_csv(out_dir / 'model_regularization.csv', index=False)
+    out['coef'].to_csv(out_dir / 'model_coefficients.csv', index=False)
+    out['examples'].to_csv(out_dir / 'example_predictions.csv', index=False)
     plot(out, fig_dir)
     write_report(out, out_dir / 'MODELS.md')
