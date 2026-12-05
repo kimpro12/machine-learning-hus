@@ -572,20 +572,15 @@ def plot_all(tr, desc, rank, curve, l1, pca, lda, clu, rel, fig_dir: Path) -> No
     # A5 k selection
     sel = clu['selection']
     km, gm = sel[sel['method'] == 'kmeans'], sel[sel['method'] == 'gmm_full']
-    fig, axes = plt.subplots(1, 4, figsize=(20, 4.5))
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
     axes[0].plot(km['k'], km['inertia'], marker='o')
-    axes[0].set_title('K-Means elbow (inertia)')
-    axes[1].plot(km['k'], km['silhouette'], marker='o', label='K-Means')
-    axes[1].plot(gm['k'], gm['silhouette'], marker='s', label='GMM')
-    axes[1].set_title('Silhouette (higher = better separated)')
-    axes[1].legend(fontsize=8)
-    axes[2].plot(gm['k'], gm['bic'], marker='o', color='#55a868')
-    axes[2].set_title('GMM (full covariance) BIC (lower = better)')
+    axes[0].axvline(6, color='grey', linestyle=':', linewidth=1)
+    axes[0].set_title('K-Means elbow method (inertia)')
     for d, nm, mk in ((km, 'K-Means', 'o'), (gm, 'GMM', 's')):
-        axes[3].plot(d['k'], d['ari_label'], marker=mk, label=f'{nm}: ARI vs label')
-        axes[3].plot(d['k'], d['ari_source'], marker=mk, linestyle='--', label=f'{nm}: ARI vs source')
-    axes[3].set_title('Do clusters match label or source?')
-    axes[3].legend(fontsize=7)
+        axes[1].plot(d['k'], d['ari_label'], marker=mk, label=f'{nm}: ARI vs label')
+        axes[1].plot(d['k'], d['ari_source'], marker=mk, linestyle='--', label=f'{nm}: ARI vs source')
+    axes[1].set_title('Do clusters match label or source?')
+    axes[1].legend(fontsize=7)
     for ax in axes:
         ax.set_xlabel('k')
     fig.tight_layout()

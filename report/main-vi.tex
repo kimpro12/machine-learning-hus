@@ -4,6 +4,7 @@
 
 % Packages
 \usepackage[utf8]{vietnam}
+\usepackage{mathptmx}                 % Times New Roman
 \usepackage[fontsize=13pt]{fontsize}  % cỡ chữ 13
 \usepackage{setspace}
 \setstretch{1.3}                      % giãn dòng 1.3
@@ -25,16 +26,25 @@
 
 \geometry{left=2cm,right=2cm,top=2cm,bottom=2cm}
 \graphicspath{{figures/}}
-\setlist{itemsep=0.15em,topsep=0.3em}
+\setlist{itemsep=0.1em,topsep=0.2em}
+\setlength{\emergencystretch}{3em}   % tránh chữ tràn lề khi có tên cột dài
 \renewcommand{\cellalign}{cc}
 \renewcommand{\theadfont}{\bfseries}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+% Tiêu đề chương gọn, chương mới không sang trang mới (giữ báo cáo trong 15-20 trang)
+\usepackage{titlesec}
+\titleclass{\chapter}{straight}
+\titleformat{\chapter}[hang]{\LARGE\bfseries}{\chaptertitlename\ \thechapter.}{0.5em}{}
+\titlespacing*{\chapter}{0pt}{6pt}{10pt}
+\setcounter{tocdepth}{1}
 
 % Tên các mục bằng tiếng Việt
 \AtBeginDocument{%
     \renewcommand{\contentsname}{Mục lục}%
-    \renewcommand{\listfigurename}{Danh sách hình vẽ}%
-    \renewcommand{\listtablename}{Danh sách bảng}%
     \renewcommand{\figurename}{Hình}%
     \renewcommand{\tablename}{Bảng}%
     \renewcommand{\chaptername}{Chương}%
@@ -49,12 +59,12 @@
 \newcommand{\reportsubtitle}{Báo cáo giữa kỳ}
 \newcommand{\reportauthors}{%
     \begin{tabular}{ll}
-        Thành viên 1: & \makebox[7cm]{\dotfill} \\[0.4em]
-        Thành viên 2: & \makebox[7cm]{\dotfill} \\[0.4em]
-        Thành viên 3: & \makebox[7cm]{\dotfill}
+        Bùi Ngọc Kim & 25000252 \\[0.3em]
+        Giáp Ngọc Hưng & 24002022 \\[0.3em]
+        Phan Mạnh Khởi & 24002033
     \end{tabular}%
 }
-\newcommand{\courseinfo}{Học phần: Học máy -- Mã học phần: [\dots]\\ Học kỳ 1, Năm học 2026--2027}
+\newcommand{\courseinfo}{Học phần: Học máy -- Mã học phần: MAT3533\\ Học kỳ 1, Năm học 2026--2027}
 \newcommand{\universitylogo}{HUS.png}
 
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{\texttt{#1}}}
@@ -85,60 +95,55 @@
 \begin{center}
     {\LARGE \textbf{Thông tin Dự án}}\\[1.5em]
     \begin{tabular}{rl}
-        \textbf{Học phần:} & Học máy (Mã học phần: [\dots]) \\
+        \textbf{Học phần:} & Học máy (Mã học phần: MAT3533) \\
         \textbf{Học kỳ:} & Học kỳ 1, Năm học 2026--2027 \\
         \textbf{Trường:} & VNU-HUS (Đại học Quốc gia Hà Nội -- Trường Đại học Khoa học Tự nhiên) \\
         \textbf{Tên dự án:} & Phát hiện URL phishing bằng học máy trên PhishVN \\
         \textbf{Loại đề tài:} & Nhóm 2 -- Bài toán phân loại \\
-        \textbf{Ngày nộp:} & [\dots] \\
-        \textbf{Kho GitHub:} & \url{https://github.com/kimpro12/machine-learning-hus}
+        \textbf{Ngày nộp:} & 06/12/2026
     \end{tabular}
     \\[2em]
     {\Large \textbf{Thành viên nhóm}}\\[1em]
     \renewcommand{\arraystretch}{1.4}
-    \begin{tabular}{|p{3.6cm}|p{2.2cm}|p{2.6cm}|p{6.2cm}|}
+    \begin{tabular}{|p{5cm}|p{3cm}|}
         \hline
-        \textbf{Họ tên} & \textbf{Mã SV} & \textbf{Tên GitHub} & \textbf{Đóng góp} \\
+        \textbf{Họ tên} & \textbf{Mã SV} \\
         \hline
-         & & & Mô hình Logistic Regression; đánh giá, kiểm tra overfit \\
+        Bùi Ngọc Kim & 25000252 \\
         \hline
-         & & & Mô hình Gaussian Naive Bayes; chia train:val theo tỷ lệ \\
+        Giáp Ngọc Hưng & 24002022 \\
         \hline
-         & & & Tiền xử lý; giảm chiều PCA, LDA; phân cụm K-Means, GMM \\
+        Phan Mạnh Khởi & 24002033 \\
         \hline
     \end{tabular}
 \end{center}
 \clearpage
 
 \tableofcontents
-\listoffigures
-\listoftables
 \clearpage
 
 % ================================================================= CHƯƠNG 1
 \chapter{Giới thiệu}
 
 \section{Tóm tắt}
-Phishing là kiểu lừa đảo qua mạng: kẻ gian dựng một trang web giả ngân hàng, cơ quan nhà nước hay sàn thương mại điện tử, rồi gửi đường link qua SMS, Zalo, Facebook để dụ người dùng nhập mật khẩu, mã OTP hoặc chuyển tiền. Đề tài này xây dựng mô hình phân loại một URL là phishing hay hợp lệ chỉ dựa vào chuỗi URL.
+Phishing là kiểu lừa đảo qua mạng: kẻ gian dựng trang web giả ngân hàng, cơ quan nhà nước hay sàn thương mại điện tử rồi gửi đường link qua SMS, Zalo, Facebook để lấy mật khẩu, mã OTP hoặc tiền của người dùng. Đề tài xây dựng mô hình phân loại một URL là phishing hay hợp lệ chỉ dựa vào chuỗi URL.
 
-Nhóm dùng bộ dữ liệu PhishVN~\cite{phishvn}, gồm 53\,116 URL Việt Nam đã gán nhãn. Mỗi URL được mô tả bằng 21 thuộc tính dạng số về hình dạng của chuỗi (độ dài, số chữ số, số dấu chấm\dots) và một thuộc tính dạng danh mục là đuôi tên miền (\code{com}, \code{vn}, \code{gov.vn}\dots). Trong báo cáo, ``thuộc tính'' là cách gọi khác của feature. Nhóm đã tiền xử lý dữ liệu; phân tích và trực quan hóa dữ liệu bằng hai phương pháp giảm chiều là phân tích thành phần chính (PCA) và phân tích biệt thức tuyến tính (LDA); phân cụm bằng K-Means và mô hình hỗn hợp Gauss (GMM); và xây dựng hai mô hình phân loại là hồi quy logistic và Naive Bayes Gaussian. Hai mô hình được chạy trên cả dữ liệu gốc lẫn dữ liệu đã giảm chiều, với ba tỷ lệ chia huấn luyện:kiểm định là 4:1, 7:3 và 6:4.
+Nhóm dùng bộ dữ liệu PhishVN~\cite{phishvn} gồm 53\,116 URL Việt Nam đã gán nhãn, mỗi URL có 21 thuộc tính số về hình dạng chuỗi (độ dài, số chữ số, số dấu chấm\dots) và đuôi tên miền (\code{com}, \code{vn}, \code{gov.vn}\dots). Nhóm tiền xử lý dữ liệu; giảm chiều và trực quan hóa bằng PCA và LDA; phân cụm bằng K-Means và GMM; và so sánh hai mô hình phân loại là Logistic Regression và Gaussian Naive Bayes trên dữ liệu gốc lẫn dữ liệu đã giảm chiều, với ba tỷ lệ chia train:validation 4:1, 7:3 và 6:4.
 
-Với đầu vào gồm 21 thuộc tính số và đuôi tên miền, hồi quy logistic đạt macro-F1 0.910 trên tập kiểm tra, tốt hơn Naive Bayes (0.789); khi dữ liệu được LDA nén còn một chiều, hai mô hình cho kết quả gần như trùng nhau (0.908 và 0.907). Không có dấu hiệu overfit. Nhóm cũng thấy một điểm yếu của bộ dữ liệu: URL phishing thường được lưu kèm tiền tố \code{www.} còn URL hợp lệ thì gần như không, do cách các danh sách thu thập URL. Mô hình đã dựa một phần vào chi tiết này: khi bỏ \code{www.} khỏi mọi URL và huấn luyện lại, macro-F1 của hồi quy logistic trên tập kiểm định giảm từ 0.796 xuống 0.759.
+Logistic Regression đạt macro-F1 0.910 trên tập test, tốt hơn Naive Bayes (0.789); khi dữ liệu được LDA nén còn một chiều, hai mô hình gần như bằng nhau (0.908 và 0.907). Không có dấu hiệu overfit. Nhóm cũng phát hiện một điểm yếu của bộ dữ liệu: URL phishing thường được lưu kèm tiền tố \code{www.} còn URL hợp lệ thì hầu như không. Khi bỏ \code{www.} khỏi mọi URL, macro-F1 của Logistic Regression trên tập validation giảm từ 0.796 xuống 0.759.
 
 \section{Bài toán đặt ra}
-Đây là bài toán phân loại nhị phân. Đầu vào là một URL, đầu ra là nhãn $y=1$ nếu URL là phishing và $y=0$ nếu URL hợp lệ. URL hợp lệ ở đây là URL lấy từ các danh sách website tin cậy (mục~\ref{sec:data}). Mỗi URL được biểu diễn bằng một vector thuộc tính $\mathbf{x}$ và mô hình ước lượng xác suất $P(y=1\mid\mathbf{x})$. Phần lớn URL trong PhishVN chỉ là tên miền trần như \code{shopee.vn} hay \code{abc-xacthuc.xyz}: 99.7\% URL không có phần đường dẫn và 99.9\% không có tham số. Vì vậy trên thực tế bài toán gần với phân loại tên miền hơn là phân loại một đường link đầy đủ.
+Đây là bài toán phân loại nhị phân: đầu vào là một URL, đầu ra là $y=1$ (phishing) hoặc $y=0$ (hợp lệ). Mỗi URL được biểu diễn bằng vector thuộc tính $\mathbf{x}$, và mô hình ước lượng $P(y=1\mid\mathbf{x})$. Phần lớn URL trong PhishVN chỉ là tên miền trần như \code{shopee.vn} (99.7\% không có đường dẫn), nên bài toán thực chất gần với phân loại tên miền.
 
-Chỉ dùng URL thì có thể kiểm tra ngay khi nhận được link mà không cần truy cập trang, kể cả khi trang lừa đảo đã bị gỡ. Đổi lại, URL chứa ít thông tin hơn nội dung trang. Dữ liệu cũng có ba đặc điểm gây khó:
+Chỉ dùng URL thì có thể kiểm tra ngay khi nhận link, không cần truy cập trang. Dữ liệu có ba đặc điểm gây khó:
 \begin{itemize}
-    \item Lệch lớp: khoảng 69\% URL là phishing. Một mô hình luôn trả lời ``phishing'' đã đúng 69\%, nên không thể chỉ dùng tỷ lệ đoán đúng (accuracy) để đánh giá.
-    \item Tập huấn luyện, kiểm định và kiểm tra khác nhau về thời gian thu thập URL phishing và về thành phần, như tỷ lệ phishing hay tỷ lệ đuôi \code{gov.vn} trong lớp hợp lệ, nên điểm trên các tập không so trực tiếp được với nhau.
-    \item Mỗi nguồn trong PhishVN chỉ chứa một loại nhãn, nên mô hình có thể học đặc điểm riêng của từng nguồn thay vì đặc điểm của URL phishing.
+    \item Lệch lớp: 69\% URL là phishing, nên accuracy không đủ để đánh giá.
+    \item Ba tập train, validation, test khác nhau về thời gian thu thập và thành phần, nên điểm giữa các tập không so trực tiếp được.
+    \item Mỗi nguồn dữ liệu chỉ chứa một loại nhãn, nên mô hình có thể học đặc điểm của nguồn thay vì đặc điểm của phishing.
 \end{itemize}
 
-\section{Nội dung và cấu trúc báo cáo}
-Đề tài thuộc nhóm bài toán phân loại trong danh sách đề tài của học phần. Theo yêu cầu giữa kỳ, nhóm mô tả và tiền xử lý dữ liệu, giảm chiều và trực quan hóa dữ liệu bằng hai phương pháp, phân cụm và đối chiếu cụm với nhãn, rồi so sánh hai mô hình phân loại trên dữ liệu gốc và dữ liệu đã giảm chiều, với ba tỷ lệ chia dữ liệu, có kiểm tra overfit và ảnh hưởng của regularization.
-
-Chương~\ref{chap:method} giới thiệu dữ liệu, các bước tiền xử lý, cơ sở lý thuyết của các phương pháp và cách đánh giá. Chương~\ref{chap:results} trình bày kết quả theo đúng thứ tự trên: mô tả dữ liệu, giảm chiều, phân cụm, phân loại. Chương~\ref{chap:conclusion} tóm tắt kết quả, hạn chế và hướng phát triển.
+\section{Cấu trúc báo cáo}
+Chương~\ref{chap:method} trình bày dữ liệu, tiền xử lý, cơ sở lý thuyết và cách đánh giá. Chương~\ref{chap:results} trình bày kết quả: mô tả dữ liệu, giảm chiều, phân cụm, phân loại. Chương~\ref{chap:conclusion} tóm tắt kết quả, hạn chế và hướng phát triển.
 
 % ================================================================= CHƯƠNG 2
 \chapter{Phương pháp \& Triển khai}
@@ -146,11 +151,7 @@ Chương~\ref{chap:method} giới thiệu dữ liệu, các bước tiền xử 
 
 \section{Dữ liệu PhishVN}
 \label{sec:data}
-
-\subsection{Nguồn và nhãn}
-PhishVN phiên bản 3.1.0~\cite{phishvn} được công bố trên Mendeley Data với giấy phép CC BY 4.0 (đây là bản đăng thứ tư trên Mendeley, nên DOI kết thúc bằng \code{.4}). Bộ dữ liệu có 53\,116 URL, trong đó 36\,706 URL phishing (69\%) và 16\,410 URL hợp lệ (31\%). Nhóm dùng hai file. File \code{vn_compphish.csv} chứa URL, 21 thuộc tính số đã được tác giả tính sẵn, cột đuôi tên miền \code{tld}, cột \code{is_https}, nhãn, tập mà URL thuộc về và mức tin cậy của nhãn (giải thích ngay dưới đây). File \code{dataset_url.csv} chứa thông tin đi kèm như nguồn của URL, kiểu giả mạo và ngày thu thập; file này chỉ dùng để phân tích, không đưa vào mô hình.
-
-URL được lấy từ năm nguồn (Bảng~\ref{tab:sources}). URL phishing lấy từ các danh sách đen, URL hợp lệ lấy từ các danh sách tin cậy, nên mỗi nguồn chỉ có một loại nhãn. Hai nguồn có tên gần giống nhau: \textit{tinnhiemmang} là danh sách đen, còn \textit{tinnhiem} là danh sách tin cậy, dù cả hai đều do Cục An toàn thông tin quản lý.
+PhishVN phiên bản 3.1.0~\cite{phishvn} (Mendeley Data, giấy phép CC BY 4.0) có 53\,116 URL: 36\,706 phishing (69\%) và 16\,410 hợp lệ (31\%). File \code{vn_compphish.csv} chứa URL, 21 thuộc tính số, đuôi tên miền \code{tld}, cột \code{is_https}, nhãn, tập dữ liệu và mức tin cậy của nhãn; file \code{dataset_url.csv} chứa nguồn, kiểu giả mạo và ngày thu thập, chỉ dùng để phân tích. URL phishing lấy từ các danh sách đen, URL hợp lệ từ các danh sách tin cậy (Bảng~\ref{tab:sources}).
 
 \begin{table}[H]
 \centering\small
@@ -158,23 +159,20 @@ URL được lấy từ năm nguồn (Bảng~\ref{tab:sources}). URL phishing l�
 \label{tab:sources}
 \begin{tabularx}{\textwidth}{lYcr}
 \toprule
-\textbf{Nguồn} & \textbf{Là gì} & \textbf{Nhãn} & \textbf{Số URL} \\
+\textbf{Nguồn} & \textbf{Mô tả} & \textbf{Nhãn} & \textbf{Số URL} \\
 \midrule
 tinnhiemmang & Danh sách đen của Cục An toàn thông tin & phishing & 2\,587 \\
-chongluadao & Danh sách đen do cộng đồng ChongLuaDao báo cáo & phishing & 33\,823 \\
-openphish & Danh sách URL phishing quốc tế, cập nhật liên tục & phishing & 296 \\
-tinnhiem (web, org) & Website và tổ chức được Cục An toàn thông tin xác nhận & hợp lệ & 7\,905 \\
-tranco (global, vn) & Các website phổ biến nhất thế giới, và các website người dùng Việt Nam hay truy cập~\cite{tranco} & hợp lệ & 8\,505 \\
-\midrule
-Tổng & & & 53\,116 \\
+chongluadao & Danh sách đen do cộng đồng báo cáo & phishing & 33\,823 \\
+openphish & Danh sách phishing quốc tế & phishing & 296 \\
+tinnhiem & Website được Cục An toàn thông tin xác nhận & hợp lệ & 7\,905 \\
+tranco & Website phổ biến toàn cầu và tại Việt Nam~\cite{tranco} & hợp lệ & 8\,505 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Nhãn không hoàn toàn chắc chắn. Tác giả chia URL thành ba mức tin cậy: \textit{gold} (9\,593 URL: phishing đã được Cục An toàn thông tin xử lý và URL hợp lệ của tinnhiem), \textit{silver} (9\,404 URL: phishing Cục đang xử lý và URL hợp lệ của Tranco) và \textit{bronze} (34\,119 URL của chongluadao và openphish, chưa được xác minh). Khi tác giả kiểm tra thủ công một mẫu 99 URL phishing, 12 URL (12.1\%; khoảng tin cậy Wilson 95\%, do nhóm tính, là 7--20\%) thực ra là hợp lệ, và 11 trong 12 URL này thuộc mức bronze. Báo cáo dùng toàn bộ dữ liệu, không lọc theo mức tin cậy.
+Nhãn có ba mức tin cậy: \textit{gold} (9\,593 URL), \textit{silver} (9\,404) và \textit{bronze} (34\,119, từ chongluadao và openphish, chưa xác minh). Khi tác giả kiểm tra thủ công 99 URL phishing, 12 URL thực ra hợp lệ, 11 trong số đó thuộc mức bronze. Báo cáo dùng toàn bộ dữ liệu.
 
-\subsection{Ba tập dữ liệu}
-Tác giả đã chia sẵn dữ liệu thành ba tập (Bảng~\ref{tab:split}) theo hai nguyên tắc: các URL cùng tên miền luôn nằm chung một tập, để mô hình không thể đoán đúng chỉ nhờ nhớ tên miền đã gặp; và các tập được xếp theo thời gian thu thập, huấn luyện sớm nhất, kiểm tra muộn nhất. Ngày thu thập chỉ có ở URL phishing: các danh sách tin cậy là ảnh chụp tại một thời điểm nên URL hợp lệ không có ngày, và tài liệu của tác giả không nói rõ URL hợp lệ được xếp vào các tập theo cách nào. Vì mỗi giai đoạn có nguồn và kiểu lừa đảo khác nhau, tỷ lệ phishing của ba tập không giống nhau.
+Tác giả chia sẵn ba tập (Bảng~\ref{tab:split}): các URL cùng tên miền nằm chung một tập, và các tập xếp theo thời gian thu thập URL phishing (train sớm nhất, test muộn nhất).
 
 \begin{table}[H]
 \centering\small
@@ -184,205 +182,122 @@ Tác giả đã chia sẵn dữ liệu thành ba tập (Bảng~\ref{tab:split}) 
 \toprule
 \textbf{Tập} & \textbf{Hợp lệ} & \textbf{Phishing} & \textbf{Tổng} & \textbf{\% phishing} & \textbf{Dùng để} \\
 \midrule
-Huấn luyện & 11\,004 & 25\,905 & 36\,909 & 70.2\% & học tham số của mô hình \\
-Kiểm định & 1\,561 & 5\,705 & 7\,266 & 78.5\% & chọn mô hình và siêu tham số \\
-Kiểm tra & 3\,845 & 5\,096 & 8\,941 & 57.0\% & báo cáo kết quả cuối \\
+Train & 11\,004 & 25\,905 & 36\,909 & 70.2\% & học tham số \\
+Validation & 1\,561 & 5\,705 & 7\,266 & 78.5\% & chọn siêu tham số \\
+Test & 3\,845 & 5\,096 & 8\,941 & 57.0\% & báo cáo kết quả cuối \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Các thuộc tính}
-Bảng~\ref{tab:features} liệt kê 21 thuộc tính số, kèm tên cột trong dữ liệu (các hình trong Chương~\ref{chap:results} dùng tên cột này) và giá trị cho hai URL minh họa. URL A là một URL tự đặt ra, mô phỏng trang giả mạo ngân hàng; URL B là Cổng dịch vụ công quốc gia. Hai URL dài gần bằng nhau nhưng khác nhau ở các chi tiết: A có tên miền con, có chữ số, có tham số và đuôi \code{com}; B có đuôi \code{gov.vn} và không có chữ số. Mọi thuộc tính được tính trên URL đã bỏ phần \code{http://} hoặc \code{https://}. Thuộc tính \code{is_ip} bằng 0 ở mọi URL trong bộ dữ liệu nên không mang thông tin; nhóm vẫn giữ để danh sách thuộc tính khớp với bản gốc của tác giả. Nhóm tự cài đặt lại hàm trích thuộc tính, để tính được thuộc tính cho URL mới và cho thí nghiệm bỏ \code{www.} ở mục~\ref{sec:res-www}; kết quả khớp với giá trị của tác giả ở 53\,114 trên 53\,116 URL.
+21 thuộc tính số được tính trên URL đã bỏ \code{http://}, \code{https://} (Bảng~\ref{tab:features}). Nhóm tự cài đặt lại hàm trích thuộc tính để áp dụng cho URL mới và cho thí nghiệm bỏ \code{www.}; kết quả khớp với giá trị của tác giả ở 53\,114/53\,116 URL.
 
 \begin{table}[H]
 \centering\small
-\caption{21 thuộc tính số và giá trị của chúng cho hai URL minh họa}
+\caption{21 thuộc tính số}
 \label{tab:features}
-\begin{tabularx}{\textwidth}{lYrr}
+\begin{tabularx}{\textwidth}{lYlY}
 \toprule
-\textbf{Tên cột} & \textbf{Ý nghĩa} & \textbf{A} & \textbf{B} \\
+\textbf{Tên cột} & \textbf{Ý nghĩa} & \textbf{Tên cột} & \textbf{Ý nghĩa} \\
 \midrule
-\code{url_len} & Độ dài URL & 42 & 43 \\
-\code{dom_len} & Độ dài tên miền chính, tính cả đuôi (với A là \code{abcbank-xacthuc.com}) & 19 & 17 \\
-\code{tld_len} & Độ dài đuôi tên miền & 3 & 6 \\
-\code{subdom_cnt} & Số tên miền con đứng trước tên miền chính (\code{www} cũng tính là một) & 1 & 0 \\
-\code{is_ip} & Host là địa chỉ IP (1) hay không (0) & 0 & 0 \\
-\code{letter_cnt} & Số chữ cái & 30 & 35 \\
-\code{digit_cnt} & Số chữ số & 5 & 0 \\
-\code{special_cnt} & Số ký tự đặc biệt (không phải chữ cái, chữ số) & 7 & 8 \\
-\code{letter_ratio} & Số chữ cái chia cho độ dài URL & 0.71 & 0.81 \\
-\code{digit_ratio} & Số chữ số chia cho độ dài URL & 0.12 & 0.00 \\
-\code{spec_ratio} & Số ký tự đặc biệt chia cho độ dài URL & 0.17 & 0.19 \\
-\code{dot_cnt} & Số dấu chấm & 2 & 3 \\
-\code{dash_cnt} & Số dấu gạch ngang & 2 & 2 \\
-\code{under_cnt} & Số dấu gạch dưới & 0 & 0 \\
-\code{slash_cnt} & Số dấu gạch chéo & 1 & 3 \\
-\code{eq_cnt} & Số dấu \code{=} & 1 & 0 \\
-\code{qm_cnt} & Số dấu \code{?} & 1 & 0 \\
-\code{amp_cnt} & Số dấu \code{&} & 0 & 0 \\
-\code{path_len} & Độ dài phần đường dẫn & 9 & 25 \\
-\code{query_len} & Độ dài phần tham số sau dấu \code{?} & 8 & 0 \\
-\code{entropy} & Entropy Shannon của các ký tự, tính bằng bit (chuỗi càng ngẫu nhiên thì càng cao) & 4.46 & 4.08 \\
+\code{url_len} & Độ dài URL & \code{dot_cnt} & Số dấu chấm \\
+\code{dom_len} & Độ dài tên miền chính & \code{dash_cnt} & Số dấu gạch ngang \\
+\code{tld_len} & Độ dài đuôi tên miền & \code{under_cnt} & Số dấu gạch dưới \\
+\code{subdom_cnt} & Số tên miền con (kể cả \code{www}) & \code{slash_cnt} & Số dấu gạch chéo \\
+\code{is_ip} & Host là địa chỉ IP & \code{eq_cnt} & Số dấu \code{=} \\
+\code{letter_cnt} & Số chữ cái & \code{qm_cnt} & Số dấu \code{?} \\
+\code{digit_cnt} & Số chữ số & \code{amp_cnt} & Số dấu \code{&} \\
+\code{special_cnt} & Số ký tự đặc biệt & \code{path_len} & Độ dài đường dẫn \\
+\code{letter_ratio} & Tỷ lệ chữ cái & \code{query_len} & Độ dài phần tham số \\
+\code{digit_ratio} & Tỷ lệ chữ số & \code{entropy} & Entropy Shannon của ký tự \\
+\code{spec_ratio} & Tỷ lệ ký tự đặc biệt & & \\
 \bottomrule
 \end{tabularx}
-
-\smallskip
-{\raggedright\footnotesize A = \code{www.abcbank-xacthuc.com/dang-nhap?id=12345} (tự đặt ra, mô phỏng trang giả mạo ngân hàng)\\
-B = \code{dichvucong.gov.vn/p/home/dvc-trang-chu.html} (Cổng dịch vụ công quốc gia)\par}
 \end{table}
 
 \section{Tiền xử lý dữ liệu}
 \label{sec:prep}
-Các bước dưới đây được trình bày theo đúng thứ tự thực hiện. Tóm tắt: với 21 thuộc tính số, điền giá trị thiếu $\to$ lấy $\log(1+x)$ $\to$ chuẩn hóa; với đuôi tên miền, gom về 20 đuôi phổ biến và một nhóm ``khác'' $\to$ mã hóa one-hot; ghép lại được vector 42 chiều.
+\textit{Kiểm tra dữ liệu.} Không có URL trùng, không có tên miền xuất hiện ở hai tập khác nhau, không có giá trị thiếu hay sai định dạng.
 
-\textit{Kiểm tra dữ liệu lỗi.} Nhóm đếm URL trùng nhau, tên miền xuất hiện ở hai tập khác nhau và giá trị thiếu. Cả ba con số đều bằng 0, và không có giá trị sai định dạng nào trong 21 cột số.
+\textit{Bỏ cột.} Cột \code{is_https} bị bỏ vì phản ánh cách lưu URL chứ không phải bản chất trang (12.3\% URL hợp lệ ghi \code{https}, so với 0.55\% URL phishing), đúng như khuyến nghị của tác giả. Các cột nguồn, mức tin cậy, kiểu giả mạo, ngày thu thập cũng bị bỏ vì chúng gần như xác định nhãn và không có sẵn với URL mới. Tiền tố \code{www.} được tính trong \code{subdom_cnt}; nhóm giữ định nghĩa gốc và đo riêng ảnh hưởng của nó ở mục~\ref{sec:res-www}.
 
-\textit{Bỏ các cột không dùng được.} Cột \code{is_https} bị bỏ vì nó phản ánh cách lưu URL chứ không phải bản chất của trang: 12.3\% URL hợp lệ ghi \code{https} nhưng chỉ 0.55\% URL phishing ghi \code{https}, trong khi ngoài đời phần lớn trang phishing cũng dùng https. Giữ cột này thì mô hình sẽ học quy tắc sai ``có https thì an toàn''; tác giả bộ dữ liệu cũng khuyến nghị bỏ nó. Tiền tố \code{www.} có vấn đề tương tự, nhưng nó không phải một cột riêng mà được tính vào thuộc tính \code{subdom_cnt} của tác giả. Nhóm giữ nguyên định nghĩa thuộc tính gốc cho các phần chính, vì đây là bộ thuộc tính được công bố kèm dữ liệu, và báo cáo song song kết quả khi bỏ \code{www.} ở mục~\ref{sec:res-www}. Các cột nguồn, mức tin cậy, kiểu giả mạo và ngày thu thập cũng không được đưa vào mô hình, vì chúng gần như xác định luôn nhãn (mọi URL từ chongluadao đều là phishing) và không có sẵn khi gặp một URL mới.
+\textit{Thuộc tính số:} điền giá trị thiếu bằng trung vị, lấy $\log(1+x)$ rồi chuẩn hóa $z=(x-\mu)/\sigma$ (mục~\ref{sec:theory-scale}).
 
-\textit{Điền giá trị thiếu} bằng trung vị của tập huấn luyện. PhishVN không có giá trị thiếu; bước này chỉ để xử lý dữ liệu mới.
+\textit{Đuôi tên miền: mã hóa one-hot.} Các đuôi không có thứ tự (\code{com} 86\% phishing, \code{vn} 25\%, \code{xyz} 99\%), nên đánh số 1, 2, 3 sẽ áp đặt một thứ tự sai. Tập train có 439 đuôi, 294 đuôi xuất hiện không quá 5 lần; nhóm giữ 20 đuôi phổ biến nhất (87\% URL) và gộp phần còn lại cùng các đuôi chưa gặp vào cột ``khác''. Các cột one-hot giữ giá trị 0/1 để trọng số đọc được trực tiếp. Tổng 21 cột one-hot luôn bằng 1 nên chúng đa cộng tuyến với bias; L2 regularization của Logistic Regression chọn ra nghiệm duy nhất có chuẩn nhỏ nhất, nên không cần bỏ cột.
 
-\textit{Biến đổi $\log(1+x)$ rồi chuẩn hóa} $z=(x-\mu)/\sigma$ cho 21 thuộc tính số. Lý do được trình bày ở mục~\ref{sec:theory-scale} và kiểm chứng bằng thực nghiệm ở mục~\ref{sec:res-ablation}. Để đơn giản, cùng một phép biến đổi được áp dụng cho cả 21 thuộc tính; với các cột tỷ lệ (giá trị từ 0 đến 1) và entropy, $\log(1+x)$ gần như tuyến tính nên ít làm thay đổi phân phối.
-
-\textit{Mã hóa one-hot đuôi tên miền.} Đuôi tên miền là dữ liệu dạng chữ nên phải chuyển sang số. Nhóm không đánh số các đuôi là 1, 2, 3, vì hồi quy logistic sẽ nhân trọng số với con số đó, tức là ngầm coi ``đuôi số 2'' nằm giữa ``đuôi số 1'' và ``đuôi số 3'', trong khi các đuôi không có thứ tự nào như vậy (\code{com} có 86\% là phishing, \code{vn} 25\%, \code{xyz} 99\%). Với one-hot, mỗi đuôi thành một cột chỉ nhận giá trị 0 hoặc 1 và có trọng số riêng. Tập huấn luyện có 439 đuôi khác nhau, nhưng 294 đuôi trong số đó xuất hiện không quá 5 lần, và học trọng số riêng cho những đuôi này dễ dẫn tới overfit. Nhóm giữ 20 đuôi phổ biến nhất, chiếm 87\% URL huấn luyện, và gộp các đuôi còn lại vào cột ``khác''; đuôi chưa gặp trong tập huấn luyện (1.0\% URL kiểm định, 0.6\% URL kiểm tra) cũng rơi vào cột này. Các cột one-hot giữ nguyên giá trị 0/1, không chuẩn hóa. Như vậy phạt L2 (mục~\ref{sec:theory-scale}) tác động lên cột one-hot khác với lên cột số, vì độ lệch chuẩn của một cột 0/1 không quá 0.5. Nhóm vẫn giữ 0/1 vì khi đó trọng số đọc trực tiếp được là ảnh hưởng của việc URL có đuôi này.
-
-Tổng 21 cột one-hot luôn bằng 1, tức bằng cột hằng số ứng với hệ số chặn, nên các cột này phụ thuộc tuyến tính với hệ số chặn (đa cộng tuyến). Nếu không có phạt, cộng cùng một số vào trọng số của mọi đuôi và trừ số đó khỏi hệ số chặn sẽ cho cùng một dự đoán, nên có vô số nghiệm. Hồi quy logistic của nhóm có phạt L2 (scikit-learn không phạt hệ số chặn), và phạt này chọn ra bộ trọng số có tổng bình phương nhỏ nhất, nên nghiệm vẫn duy nhất và không cần bỏ cột nào.
-
-Sau các bước trên, mỗi URL là một vector 42 chiều: 21 thuộc tính số và 21 cột one-hot. Mọi đại lượng mà các bước này cần tính từ dữ liệu (trung vị, trung bình, độ lệch chuẩn, danh sách 20 đuôi, và các trục PCA, LDA ở phần sau) đều chỉ được tính trên tập huấn luyện, rồi áp dụng nguyên cho tập kiểm định và tập kiểm tra. Nhờ vậy thông tin từ hai tập này không lọt vào mô hình. Trong mã nguồn, các bước được nối thành một chuỗi xử lý (\code{Pipeline} của scikit-learn) nên điều này được đảm bảo tự động.
+Kết quả là vector 42 chiều (21 số + 21 one-hot). Mọi đại lượng học từ dữ liệu (trung vị, trung bình, độ lệch chuẩn, danh sách đuôi, trục PCA, LDA) chỉ được tính trên tập train, nhờ \code{Pipeline} của scikit-learn.
 
 \section{Cơ sở lý thuyết}
 
 \subsection{Biến đổi log và chuẩn hóa}
 \label{sec:theory-scale}
-Phần lớn thuộc tính là số đếm, và số đếm thường lệch phải: đa số URL có giá trị nhỏ, một số ít có giá trị rất lớn.
+Phần lớn thuộc tính là số đếm, lệch phải mạnh. Biến đổi $\log(1+x)$ đo thay đổi theo tỷ lệ thay vì theo hiệu và kéo các giá trị rất lớn lại gần phần còn lại (đạo hàm $1/(1+x)$ giảm dần), nên trung bình và phương sai không bị vài URL cực dài chi phối. Dùng $\log(1+x)$ thay vì $\log x$ vì 12/21 thuộc tính có hơn nửa giá trị bằng 0.
 
-Biến đổi $x\mapsto\log(1+x)$ đo thay đổi theo tỷ lệ thay vì theo hiệu. Tăng từ 10 lên 20 ký tự là gấp đôi, còn từ 80 lên 90 chỉ tăng khoảng 12\%, dù cả hai đều là $+10$ trên thang gốc. Sau khi lấy log, khoảng cách từ 10 đến 20 bằng khoảng cách từ 80 đến 160, vì $\log 20-\log 10=\log 160-\log 80$ (với $x$ lớn, $\log(1+x)\approx\log x$). Phép biến đổi này cũng kéo các giá trị rất lớn lại gần phần còn lại, do đạo hàm $1/(1+x)$ nhỏ dần khi $x$ tăng, nên trung bình và phương sai không còn bị vài URL cực dài kéo lệch. Nhóm dùng $\log(1+x)$ thay vì $\log x$ vì $\log 0$ không xác định, mà 12 trên 21 thuộc tính có hơn một nửa giá trị bằng 0.
-
-Chuẩn hóa $z=(x-\mu)/\sigma$ đưa mọi thuộc tính về trung bình 0, độ lệch chuẩn 1. Với hồi quy logistic, bước này làm phạt L2 (mục~\ref{sec:theory-clf}) công bằng giữa các thuộc tính. Nếu nhân một thuộc tính với $k$ thì chỉ cần chia trọng số cho $k$ là dự đoán giữ nguyên, vì $(w/k)(kx)=wx$, nhưng khoản phạt đổi từ $w^2$ thành $w^2/k^2$. Như vậy chỉ đổi đơn vị đo cũng đủ làm một thuộc tính bị phạt nặng hơn hoặc nhẹ hơn; đưa mọi thuộc tính về cùng độ lệch chuẩn loại bỏ sự tùy tiện này. Thuật toán tối ưu cũng hội tụ nhanh hơn khi các thuộc tính cùng thang. Còn PCA và K-Means dựa trên phương sai và khoảng cách, nên nếu không chuẩn hóa thì thuộc tính có giá trị lớn (độ dài URL, cỡ hàng chục) sẽ lấn át thuộc tính có giá trị nhỏ (các tỷ lệ, từ 0 đến 1).
-
-Thứ tự hai bước cũng quan trọng: phải lấy log trước, vì sau khi chuẩn hóa sẽ có số âm, mà $\log(1+x)$ không xác định khi $x\le -1$.
+Chuẩn hóa đưa mọi thuộc tính về trung bình 0, độ lệch chuẩn 1. Với Logistic Regression, nếu nhân thuộc tính với $k$ thì trọng số chia cho $k$ là dự đoán giữ nguyên, nhưng số hạng regularization đổi từ $w^2$ thành $w^2/k^2$; chuẩn hóa làm L2 regularization công bằng giữa các thuộc tính và giúp tối ưu hội tụ nhanh hơn. PCA và K-Means dựa trên phương sai và khoảng cách, nên không chuẩn hóa thì thuộc tính có giá trị lớn sẽ lấn át. Log phải làm trước, vì sau chuẩn hóa có giá trị âm.
 
 \subsection{Giảm chiều: PCA và LDA}
 \label{sec:theory-dr}
-Nhóm chọn hai phương pháp giảm chiều đối lập nhau: PCA không dùng nhãn, LDA có dùng nhãn.
-
-PCA~\cite{pearson1901} tìm những hướng mà dữ liệu trải rộng nhất. Gọi $X$ là ma trận dữ liệu ($n$ dòng, $d$ cột) đã trừ đi trung bình của mỗi cột, và $\Sigma=X^\top X/(n-1)$ là ma trận hiệp phương sai. Khi chiếu dữ liệu lên một hướng $\mathbf{u}$ có độ dài 1, phương sai của các giá trị chiếu là $\mathbf{u}^\top\Sigma\mathbf{u}$. Tìm $\mathbf{u}$ làm đại lượng này lớn nhất với điều kiện $\mathbf{u}^\top\mathbf{u}=1$ bằng nhân tử Lagrange, ta được
+PCA~\cite{pearson1901} không dùng nhãn, tìm hướng dữ liệu trải rộng nhất. Với $\Sigma$ là ma trận hiệp phương sai, phương sai khi chiếu lên hướng đơn vị $\mathbf{u}$ là $\mathbf{u}^\top\Sigma\mathbf{u}$; cực đại hóa với ràng buộc $\mathbf{u}^\top\mathbf{u}=1$ bằng nhân tử Lagrange cho
 \begin{equation}
     \Sigma\mathbf{u}=\lambda\mathbf{u},\qquad \mathbf{u}^\top\Sigma\mathbf{u}=\lambda .
 \end{equation}
-Mỗi thành phần chính (PC) vì thế là một vector riêng của $\Sigma$, và phương sai của dữ liệu theo thành phần đó đúng bằng giá trị riêng $\lambda$ tương ứng. PC1 ứng với $\lambda$ lớn nhất, PC2 với $\lambda$ lớn thứ hai, và cứ thế. Tỷ lệ phương sai giải thích của thành phần thứ $k$ là $\lambda_k$ chia cho tổng các giá trị riêng. Vì $\Sigma$ đối xứng nên các thành phần chính vuông góc với nhau, và dữ liệu chiếu lên chúng không tương quan với nhau. Khi dữ liệu đã chuẩn hóa, $\Sigma$ chính là ma trận hệ số tương quan và tổng các giá trị riêng bằng số thuộc tính.
+Mỗi thành phần chính là một vector riêng của $\Sigma$, phương sai theo nó là giá trị riêng $\lambda$; tỷ lệ phương sai giải thích là $\lambda_k/\sum_j\lambda_j$. Các thành phần vuông góc và không tương quan với nhau.
 
-LDA~\cite{fisher1936} tìm hướng mà khi chiếu lên, hai lớp tách nhau rõ nhất. Gọi $\boldsymbol{\mu}_0$, $\boldsymbol{\mu}_1$ là trung bình của lớp hợp lệ và lớp phishing. Ma trận tán xạ trong lớp
-\[
-    S_W=\sum_{c\in\{0,1\}}\ \sum_{i\in c}(\mathbf{x}_i-\boldsymbol{\mu}_c)(\mathbf{x}_i-\boldsymbol{\mu}_c)^\top
-\]
-đo độ trải rộng của từng lớp quanh trung bình của nó. Fisher chọn hướng $\mathbf{w}$ làm lớn nhất tỷ số
+LDA~\cite{fisher1936} dùng nhãn, tìm hướng $\mathbf{w}$ làm hai lớp tách nhau nhất, bằng cách cực đại hóa tỷ số Fisher
 \begin{equation}
-    J(\mathbf{w})=\frac{\left(\mathbf{w}^\top(\boldsymbol{\mu}_1-\boldsymbol{\mu}_0)\right)^2}{\mathbf{w}^\top S_W\mathbf{w}},
+    J(\mathbf{w})=\frac{\left(\mathbf{w}^\top(\boldsymbol{\mu}_1-\boldsymbol{\mu}_0)\right)^2}{\mathbf{w}^\top S_W\mathbf{w}},\qquad
+    \mathbf{w}^\ast\propto S_W^{-1}(\boldsymbol{\mu}_1-\boldsymbol{\mu}_0),
 \end{equation}
-và nghiệm của bài toán này là
-\[
-    \mathbf{w}^\ast\propto S_W^{-1}(\boldsymbol{\mu}_1-\boldsymbol{\mu}_0).
-\]
-Tử số là bình phương khoảng cách giữa hai trung bình sau khi chiếu, mẫu số là độ trải rộng bên trong các lớp sau khi chiếu. Tỷ số lớn nghĩa là hai lớp xa nhau mà mỗi lớp lại gọn. Tử số có thể viết là $\mathbf{w}^\top S_B\mathbf{w}$ với $S_B=(\boldsymbol{\mu}_1-\boldsymbol{\mu}_0)(\boldsymbol{\mu}_1-\boldsymbol{\mu}_0)^\top$ là ma trận tán xạ giữa các lớp. Với $C$ lớp, $S_B$ được tạo từ $C$ vector trung bình nên có hạng tối đa $C-1$, và LDA cho tối đa $C-1$ thành phần. Bài toán của nhóm có hai lớp, nên LDA chỉ cho đúng một thành phần.
-
-Công thức nghiệm cần $S_W$ khả nghịch, mà trong dữ liệu của nhóm điều này không đúng: \code{is_ip} là hằng số, và ở phần phân loại tổng các cột one-hot luôn bằng 1. scikit-learn tính LDA bằng phân tích SVD, tương đương dùng giả nghịch đảo của $S_W$, nên các hướng suy biến này bị bỏ qua; trọng số của \code{is_ip} trên trục LDA xấp xỉ 0.
+với $S_W=\sum_c\sum_{i\in c}(\mathbf{x}_i-\boldsymbol{\mu}_c)(\mathbf{x}_i-\boldsymbol{\mu}_c)^\top$ là within-class scatter matrix (tổng hiệp phương sai bên trong từng lớp). Tử số là khoảng cách giữa hai trung bình sau khi chiếu, mẫu số là độ trải rộng trong lớp. Between-class scatter matrix $S_B$ có hạng tối đa $C-1$ ($C$ là số lớp), nên với hai lớp LDA cho đúng một thành phần.
 
 \subsection{Phân cụm: K-Means và GMM}
 \label{sec:theory-cluster}
-K-Means~\cite{lloyd} chia dữ liệu thành $k$ cụm sao cho tổng bình phương khoảng cách từ mỗi điểm tới tâm cụm của nó, $J=\sum_i\lVert\mathbf{x}_i-\boldsymbol{\mu}_{c(i)}\rVert^2$, là nhỏ nhất. Thuật toán lặp hai bước: gán mỗi điểm vào tâm gần nhất, rồi dời mỗi tâm về trung bình các điểm của cụm. Bước nào cũng không làm $J$ tăng, và số cách chia điểm vào cụm là hữu hạn, nên thuật toán chắc chắn dừng. Tuy nhiên nó chỉ dừng ở một cực tiểu cục bộ, phụ thuộc vào tâm ban đầu, nên nhóm khởi tạo tâm theo cách k-means++~\cite{kmeanspp}, chạy 10 lần và giữ lần có $J$ nhỏ nhất. GMM coi dữ liệu là hỗn hợp của $k$ phân phối chuẩn nhiều chiều; mỗi phân phối có ma trận hiệp phương sai riêng nên cụm có thể có hình elip bất kỳ, và mỗi điểm thuộc mỗi cụm với một xác suất. Tham số của GMM được ước lượng bằng thuật toán EM~\cite{em}.
+K-Means~\cite{lloyd} cực tiểu hóa $J=\sum_i\lVert\mathbf{x}_i-\boldsymbol{\mu}_{c(i)}\rVert^2$ bằng cách lặp hai bước: gán điểm vào tâm gần nhất, dời tâm về trung bình cụm. Mỗi bước không làm tăng $J$ nên thuật toán hội tụ, nhưng chỉ tới cực tiểu cục bộ; nhóm khởi tạo bằng k-means++~\cite{kmeanspp} và chạy 10 lần. GMM coi dữ liệu là hỗn hợp $k$ phân phối chuẩn nhiều chiều với hiệp phương sai riêng, ước lượng bằng EM~\cite{em}; mỗi điểm thuộc mỗi cụm với một xác suất.
 
-Vì không có nhãn để chọn số cụm $k$, nhóm thử $k$ từ 2 đến 10 và xem ba chỉ số. Inertia chính là $J$; nó luôn giảm khi $k$ tăng, nên người ta tìm chỗ đường cong ``gãy khúc''. Silhouette~\cite{silhouette} so khoảng cách của mỗi điểm tới cụm của nó với khoảng cách tới cụm gần nhất khác, nhận giá trị từ $-1$ đến 1, càng cao thì các cụm càng tách biệt. Vì chi phí tính silhouette tăng theo bình phương số điểm, nhóm tính nó trên 5\,000 URL lấy ngẫu nhiên. BIC (tiêu chuẩn thông tin Bayes) dùng cho GMM, bằng $-2$ lần log-likelihood cộng một khoản phạt tăng theo số tham số; BIC càng thấp càng tốt.
-
-Sau khi phân cụm, nhóm mới dùng nhãn để đánh giá cụm có khớp với nhãn không, bằng hai độ đo ARI~\cite{ari} và NMI. ARI đếm các cặp URL mà hai cách chia (theo cụm và theo nhãn) cùng xếp vào một nhóm, hoặc cùng xếp vào hai nhóm khác nhau, rồi trừ đi số cặp kỳ vọng nếu ghép ngẫu nhiên. ARI gần 0 nghĩa là cụm không liên quan gì tới nhãn, bằng 1 nghĩa là khớp hoàn toàn. NMI đo lượng thông tin về nhãn chứa trong cụm, cũng từ 0 đến 1. Không thể dùng tỷ lệ đoán đúng ở đây, vì số thứ tự của cụm là tùy ý và số cụm khác số nhãn.
+Số cụm $k$ được chọn bằng elbow method: chạy K-Means với $k=2,\dots,10$, vẽ inertia ($J$) theo $k$ và chọn điểm mà đường cong bắt đầu thoải, tức thêm cụm không còn giảm $J$ nhiều. GMM dùng cùng giá trị $k$. Sau khi phân cụm, nhóm so cụm với nhãn bằng ARI~\cite{ari} (0: ngẫu nhiên, 1: khớp hoàn toàn) và NMI (mutual information chuẩn hóa, từ 0 đến 1).
 
 \subsection{Hai mô hình phân loại}
 \label{sec:theory-clf}
-Hồi quy logistic là mô hình phân biệt với biên quyết định tuyến tính; Naive Bayes Gaussian là mô hình sinh với biên quyết định bậc hai. Bảng~\ref{tab:models} ở cuối mục tóm tắt sự khác nhau.
-
-\textit{Hồi quy logistic.} Mô hình tính điểm $s=b+\mathbf{w}^\top\mathbf{x}$ rồi đưa qua hàm sigmoid để được xác suất $P(y=1\mid\mathbf{x})=1/(1+e^{-s})$. Đảo ngược công thức, ta có $\log\frac{P}{1-P}=b+\mathbf{w}^\top\mathbf{x}$. Đại lượng $P/(1-P)$ là odds (tỷ lệ cược phishing so với hợp lệ), và $\log\frac{P}{1-P}$ là log-odds. Từ công thức, tăng $x_j$ thêm 1 đơn vị làm log-odds tăng đúng $w_j$, hay odds được nhân với $e^{w_j}$. Với thuộc tính số đã chuẩn hóa, 1 đơn vị là 1 độ lệch chuẩn (trên thang đã lấy log); với cột one-hot, 1 đơn vị là chuyển từ ``không phải đuôi này'' sang ``là đuôi này''. URL được kết luận là phishing khi $P\ge 0.5$, tương đương $b+\mathbf{w}^\top\mathbf{x}\ge 0$, nên biên quyết định là một siêu phẳng. Các tham số được học bằng cách làm nhỏ nhất
+\textit{Logistic Regression} là mô hình discriminative: $P(y=1\mid\mathbf{x})=\sigma(b+\mathbf{w}^\top\mathbf{x})$, tương đương log-odds $\log\frac{P}{1-P}=b+\mathbf{w}^\top\mathbf{x}$. Tăng $x_j$ một đơn vị làm odds nhân với $e^{w_j}$. Biên quyết định $b+\mathbf{w}^\top\mathbf{x}=0$ là một siêu phẳng. Tham số được học bằng cách cực tiểu hóa
 \begin{equation}
-    \mathcal{L}(\mathbf{w},b)=\frac{1}{2C}\lVert\mathbf{w}\rVert^2-\sum_{i}\left[y_i\log P_i+(1-y_i)\log(1-P_i)\right].
+    \mathcal{L}(\mathbf{w},b)=\frac{1}{2C}\lVert\mathbf{w}\rVert^2-\sum_{i}\left[y_i\log P_i+(1-y_i)\log(1-P_i)\right],
 \end{equation}
-Phần thứ hai là log-loss, chính là âm log-likelihood khi coi nhãn tuân theo phân phối Bernoulli với xác suất $P_i$. Phần thứ nhất là phạt L2, ngăn trọng số quá lớn. Đây là dạng regularization (chính quy hóa) nhóm dùng: $C$ càng nhỏ thì phạt càng nặng và mô hình càng đơn giản. Hàm $\mathcal{L}$ lồi, nên thuật toán tối ưu (L-BFGS, mặc định của scikit-learn) hội tụ về nghiệm tối ưu toàn cục, và phạt L2 làm trọng số tối ưu là duy nhất~\cite{esl}.
+gồm L2 regularization ($C$ càng nhỏ, regularization càng mạnh) và log-loss, tức âm log-likelihood Bernoulli. Hàm $\mathcal{L}$ lồi nên bài toán tối ưu có nghiệm toàn cục duy nhất~\cite{esl}.
 
-\textit{Naive Bayes Gaussian.} Mô hình dùng định lý Bayes và giả định các thuộc tính độc lập với nhau khi đã biết lớp: $P(y\mid\mathbf{x})\propto\pi_y\prod_j\mathcal{N}(x_j;\mu_{yj},\sigma_{yj}^2)$. Ở đây $\pi_y$ là tỷ lệ của lớp $y$, còn $\mu_{yj}$ và $\sigma_{yj}^2$ là trung bình và phương sai của thuộc tính $j$ trong lớp $y$, đều tính trên tập huấn luyện. So sánh hai lớp bằng logarit:
+\textit{Gaussian Naive Bayes} là mô hình generative, giả định các thuộc tính độc lập khi biết lớp: $P(y\mid\mathbf{x})\propto\pi_y\prod_j\mathcal{N}(x_j;\mu_{yj},\sigma_{yj}^2)$. So sánh hai lớp:
 \begin{equation}
 \label{eq:nb}
     \log\frac{P(1\mid\mathbf{x})}{P(0\mid\mathbf{x})}=\log\frac{\pi_1}{\pi_0}+\sum_j\left[\frac{(x_j-\mu_{0j})^2}{2\sigma_{0j}^2}-\frac{(x_j-\mu_{1j})^2}{2\sigma_{1j}^2}+\log\frac{\sigma_{0j}}{\sigma_{1j}}\right].
 \end{equation}
-Khai triển ra, hệ số của $x_j^2$ là $\tfrac12(1/\sigma_{0j}^2-1/\sigma_{1j}^2)$. Hệ số này khác 0 khi phương sai của hai lớp khác nhau, nên biên quyết định là một mặt bậc hai; chỉ khi mọi thuộc tính có cùng phương sai ở hai lớp thì biên mới thành tuyến tính.
+Hệ số của $x_j^2$ là $\tfrac12(1/\sigma_{0j}^2-1/\sigma_{1j}^2)$, nên biên quyết định là mặt bậc hai. Công thức~\eqref{eq:nb} cũng chỉ ra điểm yếu của mô hình trên dữ liệu này: nếu một thuộc tính gần như luôn bằng 0 ở lớp hợp lệ thì $\sigma_{0j}^2$ rất nhỏ (chỉ được nới bởi \code{var_smoothing}), nên URL có giá trị khác 0 bị đẩy mạnh về phishing, còn URL bằng 0 nhận số hạng $\log(\sigma_{0j}/\sigma_{1j})$ âm lớn, nghiêng về hợp lệ. Nhiều thuộc tính như vậy cộng dồn sẽ lấn át phần còn lại. Naive Bayes bất biến khi thuộc tính bị co giãn tuyến tính, nên chuẩn hóa chỉ tác động tới nó qua \code{var_smoothing}.
 
-Công thức~\eqref{eq:nb} cũng cho thấy điểm yếu lớn nhất của Naive Bayes trên dữ liệu này. Giả sử một thuộc tính luôn bằng 0, hoặc gần như luôn bằng 0, ở lớp hợp lệ (trong PhishVN có nhiều thuộc tính như vậy, mục~\ref{sec:res-hp}). Khi đó phương sai ước lượng $\sigma_{0j}^2$ bằng 0 hoặc rất gần 0. scikit-learn cộng vào mọi phương sai một lượng bằng tham số \code{var_smoothing} nhân với phương sai lớn nhất trong các thuộc tính, nên phương sai không bằng 0 nhưng vẫn rất nhỏ, và phân phối chuẩn của lớp hợp lệ rất ``nhọn'' tại 0. Một URL có giá trị khác 0 ở thuộc tính này sẽ có số hạng $(x_j-\mu_{0j})^2/(2\sigma_{0j}^2)$ cực lớn, nên gần như chắc chắn bị xếp vào lớp phishing. Ngược lại, một URL có giá trị bằng 0, như phần lớn URL phishing, lại nhận số hạng $\log(\sigma_{0j}/\sigma_{1j})$ âm rất lớn, nghiêng mạnh về lớp hợp lệ. Có nhiều thuộc tính như vậy thì các số hạng này cộng dồn và lấn át mọi thuộc tính khác.
-
-Naive Bayes không bị ảnh hưởng khi một thuộc tính bị nhân hoặc cộng với một hằng số: trung bình và phương sai của thuộc tính ở cả hai lớp đổi theo cùng một cách, và các hệ số đó triệt tiêu khi so sánh hai lớp trong~\eqref{eq:nb}. Vì vậy về lý thuyết Naive Bayes không cần chuẩn hóa; chuẩn hóa chỉ tác động tới nó qua \code{var_smoothing}.
-
-Ng và Jordan~\cite{ngjordan} đã so sánh hai cách tiếp cận này: Naive Bayes đạt tới mức sai số tốt nhất của nó với ít dữ liệu hơn, còn hồi quy logistic cần nhiều dữ liệu hơn nhưng mức sai số tốt nhất thấp hơn hoặc bằng, vì nó không chịu thiệt khi giả định về dữ liệu sai. Với khoảng 37\,000 URL huấn luyện và các giả định của Naive Bayes không đúng (nhiều thuộc tính tương quan rất mạnh, các thuộc tính đếm không có phân phối chuẩn), nhóm kỳ vọng hồi quy logistic sẽ tốt hơn.
-
-\begin{table}[H]
-\centering\small
-\caption{Hai mô hình phân loại}
-\label{tab:models}
-\begin{tabularx}{\textwidth}{lYY}
-\toprule
- & \textbf{Hồi quy logistic} & \textbf{Naive Bayes Gaussian} \\
-\midrule
-Cách tiếp cận & Phân biệt: học trực tiếp $P(y\mid\mathbf{x})$ & Sinh: học $P(\mathbf{x}\mid y)$ của từng lớp rồi dùng định lý Bayes \\
-Biên quyết định & Tuyến tính (một siêu phẳng) & Bậc hai \\
-Giả định về dữ liệu & Log-odds là hàm tuyến tính của các thuộc tính & Các thuộc tính độc lập khi đã biết lớp, mỗi thuộc tính có phân phối chuẩn \\
-Siêu tham số chính & $C$, độ mạnh của phạt L2 & \code{var_smoothing}, lượng cộng thêm vào phương sai \\
-\bottomrule
-\end{tabularx}
-\end{table}
+Theo Ng và Jordan~\cite{ngjordan}, Naive Bayes hội tụ nhanh hơn với ít dữ liệu, còn Logistic Regression có sai số tiệm cận thấp hơn khi giả định độc lập sai. Với 37\,000 URL train và các thuộc tính tương quan mạnh, Logistic Regression được kỳ vọng tốt hơn.
 
 \section{Phương pháp đánh giá}
 \label{sec:eval}
-\textit{Vai trò của ba tập.} Tham số của mô hình (trọng số, trung bình, phương sai\dots) được học trên tập huấn luyện. Siêu tham số, như $C$, \code{var_smoothing} hay có bỏ bớt thuộc tính hay không, được chọn theo kết quả trên tập kiểm định. Tập kiểm tra chỉ dùng để báo cáo; điểm trên tập này được ghi trong các bảng để tham khảo, không dùng để chọn cấu hình.
+Tham số được học trên tập train, siêu tham số ($C$, \code{var_smoothing}, việc bỏ thuộc tính) được chọn trên tập validation, tập test chỉ dùng để báo cáo.
 
-\textit{Độ đo.} Lớp dương là phishing. Mọi độ đo đều tính từ bốn ô của ma trận nhầm lẫn (Bảng~\ref{tab:cm}).
+\textit{Độ đo.} Lớp dương là phishing. Từ confusion matrix: precision $=TP/(TP+FP)$, recall $=TP/(TP+FN)$, specificity $=TN/(TN+FP)$, F1 là trung bình điều hòa của precision và recall. Độ đo chính là \textit{macro-F1}, trung bình F1 của hai lớp. Trên tập validation, mô hình luôn trả lời ``phishing'' có accuracy 0.785 nhưng macro-F1 chỉ 0.44; mô hình này là mốc so sánh tối thiểu. Ở một vài chỗ nhóm báo thêm macro-F1 với ngưỡng tốt nhất trên tập validation, để tách ảnh hưởng của việc chọn ngưỡng 0.5.
 
-\begin{table}[H]
-\centering\small
-\caption{Ma trận nhầm lẫn và cách gọi bốn ô trong báo cáo}
-\label{tab:cm}
-\begin{tabular}{lcc}
-\toprule
- & \textbf{Mô hình đoán hợp lệ} & \textbf{Mô hình đoán phishing} \\
-\midrule
-\textbf{Thật sự hợp lệ} & TN: cho qua đúng & FP: báo nhầm \\
-\textbf{Thật sự phishing} & FN: bỏ sót & TP: bắt đúng \\
-\bottomrule
-\end{tabular}
-\end{table}
+\textit{Ba tỷ lệ chia.} Giữ nguyên tập test, gộp tập train và validation của tác giả (44\,175 URL) rồi chia lại theo 4:1, 7:3, 6:4, giữ URL cùng tên miền ở cùng phía; mỗi tỷ lệ lặp 5 lần ngẫu nhiên, siêu tham số giữ nguyên ($C=1$, \code{var_smoothing} $=0.1$).
 
-Từ đó: accuracy $=(TP+TN)/n$; precision $=TP/(TP+FP)$, tức trong các URL bị báo phishing có bao nhiêu là phishing thật; recall $=TP/(TP+FN)$, tức bắt được bao nhiêu phần URL phishing; specificity $=TN/(TN+FP)$, tức cho qua đúng bao nhiêu phần URL hợp lệ; và F1 là trung bình điều hòa của precision và recall.
-
-Độ đo chính để so sánh là macro-F1: tính F1 cho lớp phishing, tính F1 cho lớp hợp lệ (coi hợp lệ là lớp dương), rồi lấy trung bình cộng. Nhóm chọn macro-F1 vì dữ liệu lệch lớp. Trên tập kiểm định, một mô hình luôn trả lời ``phishing'' có accuracy 0.785 và F1 của lớp phishing tới 0.88, dù không học gì. Nhưng nó không cho qua được URL hợp lệ nào, nên F1 của lớp hợp lệ bằng 0 và macro-F1 chỉ còn 0.44. Mô hình này được đưa vào bảng kết quả như một mốc so sánh tối thiểu.
-
-Ở một vài chỗ, nhóm cần biết chênh lệch giữa hai kết quả có phải chỉ do ngưỡng 0.5 hay không. Khi đó nhóm tính thêm macro-F1 với ngưỡng tốt nhất: thử nhiều ngưỡng trên tập kiểm định và lấy macro-F1 cao nhất. Con số này lạc quan vì ngưỡng được chọn ngay trên tập dùng để chấm, nên chỉ dùng để so sánh, không dùng làm kết quả.
-
-\textit{Ba tỷ lệ chia huấn luyện:kiểm định.} Trừ mục~\ref{sec:res-ratios}, ``tập kiểm định'' trong báo cáo luôn là tập do tác giả chia. Để thử các tỷ lệ 4:1, 7:3 và 6:4, nhóm giữ nguyên tập kiểm tra để mọi tỷ lệ được chấm trên cùng một bộ dữ liệu, gộp tập huấn luyện và tập kiểm định của tác giả thành một khối 44\,175 URL, rồi chia lại khối này theo từng tỷ lệ. Phép chia vẫn giữ các URL cùng tên miền ở chung một phía. Mỗi tỷ lệ được chia ngẫu nhiên 5 lần, và nhóm báo cáo trung bình cùng độ lệch chuẩn. Siêu tham số giữ nguyên như đã chọn trên cách chia của tác giả ($C=1$, \code{var_smoothing} $=0.1$), không chọn lại cho từng lần chia. Khác với cách chia theo thời gian của tác giả, phép chia lại là ngẫu nhiên, nên dữ liệu huấn luyện và kiểm định thuộc cùng một giai đoạn.
-
-\textit{Kiểm tra overfit.} Ở mục~\ref{sec:res-clf}, điểm trên tập kiểm định thấp hơn tập huấn luyện khá rõ. Có hai cách giải thích: mô hình học thuộc tập huấn luyện (overfit), hoặc tập kiểm định đơn giản là khác tập huấn luyện về thời gian thu thập và thành phần. Hai khả năng này để lại dấu hiệu khác nhau. Nếu là overfit, tăng regularization (giảm $C$) sẽ thu hẹp khoảng cách, và khoảng cách vẫn còn khi tập kiểm định được chia ngẫu nhiên cùng giai đoạn. Nếu là do hai tập khác nhau, khoảng cách gần như không đổi theo $C$ và biến mất khi chia ngẫu nhiên. Nhóm làm cả hai phép thử ở mục~\ref{sec:res-ratios}.
+\textit{Kiểm tra overfit.} Nếu khoảng cách giữa điểm train và validation là do overfit, nó sẽ thu hẹp khi tăng regularization và vẫn còn khi chia ngẫu nhiên cùng giai đoạn; nếu do hai tập khác nhau, nó gần như không đổi theo $C$ và biến mất khi chia ngẫu nhiên.
 
 \section{Triển khai}
-Chương trình viết bằng Python, dùng thư viện scikit-learn~\cite{sklearn} cho các mô hình và phép biến đổi, cùng pandas, NumPy, SciPy và Matplotlib; mọi thứ chạy được trên CPU thông thường. Mã nguồn chia thành các phần: trích thuộc tính từ URL, phân tích dữ liệu (thống kê, tương quan, PCA, LDA, phân cụm), và huấn luyện, đánh giá hai mô hình. Hai lệnh chạy (Phụ lục~\ref{app:run}) sinh lại các bảng số liệu và hình trong báo cáo; hạt giống ngẫu nhiên được cố định nên chạy lại cho ra đúng các con số này. Nhóm cũng viết các bài kiểm thử tự động, ví dụ để kiểm tra rằng các bước xử lý chỉ học từ tập huấn luyện, Naive Bayes không đổi khi đổi thang đo, và trục LDA mà scikit-learn tính ra trùng với công thức Fisher.
+Chương trình viết bằng Python với scikit-learn~\cite{sklearn}, pandas, NumPy, SciPy và Matplotlib, chạy trên CPU. Mã nguồn gồm ba phần: trích thuộc tính, phân tích dữ liệu (thống kê, PCA, LDA, phân cụm) và huấn luyện, đánh giá mô hình. Hạt giống ngẫu nhiên được cố định nên kết quả tái lập được. Các bài kiểm thử tự động kiểm tra rằng tiền xử lý chỉ học từ tập train, Naive Bayes bất biến theo thang đo, và trục LDA trùng với công thức Fisher.
 
 % ================================================================= CHƯƠNG 3
 \chapter{Kết quả \& Phân tích}
 \label{chap:results}
-Chương này đi theo thứ tự: mô tả dữ liệu (mục~\ref{sec:res-desc}); quan hệ giữa các thuộc tính và với nhãn (mục~\ref{sec:res-corr}, \ref{sec:res-label}); giảm chiều bằng PCA, LDA và so sánh hai phương pháp (mục~\ref{sec:res-pca} đến~\ref{sec:res-compare}); phân cụm (mục~\ref{sec:res-cluster}); phân loại (mục~\ref{sec:res-clf}); và cuối cùng là kiểm chứng lựa chọn tiền xử lý (mục~\ref{sec:res-ablation}). Các mục từ~\ref{sec:res-desc} đến~\ref{sec:res-cluster} dùng 21 thuộc tính số của tập huấn luyện (36\,909 URL). Bảng mô tả ở mục~\ref{sec:res-desc} là số liệu gốc; tương quan, PCA, LDA và phân cụm dùng dữ liệu đã lấy log và chuẩn hóa; các trường hợp khác được ghi ngay tại chỗ.
-
-Các hình được sinh tự động từ mã nguồn nên nhãn trong hình là tiếng Anh: \textit{benign} là hợp lệ, \textit{train}, \textit{val}, \textit{test} là tập huấn luyện, kiểm định, kiểm tra, \textit{logreg} là hồi quy logistic, \textit{gnb} là Naive Bayes Gaussian, \textit{num+tld} là đầu vào gồm thuộc tính số và one-hot đuôi tên miền, \textit{source family} là nguồn của URL. Trong các bảng, ``Logistic'' là hồi quy logistic và ``NB'' là Naive Bayes Gaussian.
+Các mục~\ref{sec:res-desc} đến~\ref{sec:res-cluster} dùng 21 thuộc tính số của tập train (36\,909 URL), đã lấy log và chuẩn hóa. Nhãn trong hình là tiếng Anh: \textit{benign} là hợp lệ, \textit{logreg} là Logistic Regression, \textit{gnb} là Naive Bayes, \textit{num+tld} là 21 thuộc tính số cùng one-hot đuôi tên miền.
 
 \section{Mô tả dữ liệu trước và sau chuẩn hóa}
 \label{sec:res-desc}
-Bảng~\ref{tab:stats} cho một số thuộc tính tiêu biểu. Trung vị độ dài URL chỉ là 15 ký tự, vì phần lớn URL chỉ là tên miền trần. Nhiều thuộc tính đếm gần như luôn bằng 0. Chẳng hạn độ dài phần tham số bằng 0 ở 99.9\% URL, nhưng có một URL có tới 116 ký tự tham số; sau chuẩn hóa, URL đó nằm cách trung bình 56 độ lệch chuẩn. Những thuộc tính kiểu này gây khó cho Naive Bayes (mục~\ref{sec:res-hp}).
+Trung vị độ dài URL chỉ 15 ký tự vì phần lớn URL là tên miền trần (Bảng~\ref{tab:stats}). Nhiều thuộc tính gần như luôn bằng 0: \code{query_len} bằng 0 ở 99.9\% URL nhưng có URL dài 116 ký tự tham số, sau chuẩn hóa nằm cách trung bình 56 độ lệch chuẩn.
 
 \begin{table}[H]
 \centering\small
-\caption{Thống kê một số thuộc tính trên tập huấn luyện. Cột cuối là giá trị nhỏ nhất và lớn nhất sau khi lấy log và chuẩn hóa}
+\caption{Thống kê một số thuộc tính trên tập train; cột cuối là min/max sau khi lấy log và chuẩn hóa}
 \label{tab:stats}
-\footnotesize
 \begin{tabular}{lrrrrrrc}
 \toprule
 \textbf{Thuộc tính} & \thead{Trung\\bình} & \thead{Độ lệch\\chuẩn} & \textbf{Min} & \thead{Trung\\vị} & \textbf{Max} & \thead{\% bằng\\0} & \thead{Min / max\\sau chuẩn hóa} \\
@@ -396,88 +311,36 @@ Bảng~\ref{tab:stats} cho một số thuộc tính tiêu biểu. Trung vị đ�
 \end{tabular}
 \end{table}
 
-Đuôi tên miền liên quan chặt với nhãn (Bảng~\ref{tab:tld}): \code{gov.vn} hoàn toàn hợp lệ, còn \code{xyz} và \code{vip} gần như toàn là phishing. Thuộc tính số \code{tld_len} không chứa được thông tin này, vì \code{com} và \code{xyz} dài bằng nhau. Một phần lý do \code{gov.vn} toàn hợp lệ là danh sách tinnhiem chủ yếu gồm website nhà nước, nhưng trên thực tế kẻ gian cũng khó đăng ký được tên miền \code{gov.vn}.
+Đuôi tên miền liên quan chặt với nhãn: \code{gov.vn} (3\,952 URL) và \code{edu.vn} hầu như toàn hợp lệ, \code{xyz} và \code{vip} 99\% phishing, \code{com} 86\%, \code{vn} 25\%. Thuộc tính \code{tld_len} không chứa được thông tin này vì \code{com} và \code{xyz} dài bằng nhau, nên one-hot đuôi tên miền là cần thiết.
 
-\begin{table}[H]
-\centering\small
-\caption{Một số đuôi tên miền trong tập huấn luyện}
-\label{tab:tld}
-\begin{tabular}{lrrr}
-\toprule
-\textbf{Đuôi} & \textbf{Hợp lệ} & \textbf{Phishing} & \textbf{\% phishing} \\
-\midrule
-\code{com} & 2\,064 & 13\,054 & 86\% \\
-\code{gov.vn} & 3\,952 & 0 & 0\% \\
-\code{xyz} & 28 & 2\,156 & 99\% \\
-\code{vn} & 1\,617 & 546 & 25\% \\
-\code{vip} & 8 & 1\,127 & 99\% \\
-\code{edu.vn} & 487 & 8 & 2\% \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Tương quan giữa các thuộc tính}
+\section{Tương quan giữa các thuộc tính và với nhãn}
 \label{sec:res-corr}
-Hình~\ref{fig:corr} (bên trái) là ma trận hệ số tương quan Pearson giữa các thuộc tính; ô đỏ đậm là tương quan gần $+1$, ô xanh đậm là gần $-1$. Thuộc tính \code{is_ip} không có trong hình vì nó luôn bằng 0. Các thuộc tính gom thành vài nhóm gần như mang cùng một thông tin: độ dài (\code{url_len} và \code{letter_cnt}, $r=0.93$), chữ số (\code{letter_ratio} và \code{digit_ratio}, $r=-0.96$; \code{digit_cnt} và \code{digit_ratio}, $r=0.95$), dấu chấm (\code{subdom_cnt} và \code{dot_cnt}, $r=0.90$) và tham số (\code{qm_cnt} và \code{query_len}, $r=0.88$). Việc nhiều thuộc tính trùng thông tin như vậy giúp PCA nén được nhiều chiều mà ít mất phương sai, nhưng khiến Naive Bayes, vốn coi các thuộc tính độc lập, đếm cùng một bằng chứng nhiều lần.
+Các thuộc tính gom thành vài nhóm gần như trùng thông tin (Hình~\ref{fig:corr}, trái): độ dài (\code{url_len}--\code{letter_cnt}, $r=0.93$), chữ số (\code{letter_ratio}--\code{digit_ratio}, $r=-0.96$), dấu chấm (\code{subdom_cnt}--\code{dot_cnt}, $r=0.90$) và tham số (\code{qm_cnt}--\code{query_len}, $r=0.88$). Điều này giúp PCA nén tốt nhưng làm Naive Bayes đếm cùng một bằng chứng nhiều lần.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{feature_correlation.png}
-\caption{Trái: tương quan giữa các thuộc tính. Phải: tương quan của từng thuộc tính với nhãn (tập huấn luyện). Tên thuộc tính xem Bảng~\ref{tab:features}}
+\caption{Trái: tương quan giữa các thuộc tính. Phải: tương quan của từng thuộc tính với nhãn}
 \label{fig:corr}
 \end{figure}
 
-\section{Quan hệ của từng thuộc tính với nhãn}
+Với nhãn (Hình~\ref{fig:corr}, phải), tương quan mạnh nhất là \code{digit_cnt} ($r=+0.38$; trung bình 1.34 ở phishing so với 0.13 ở hợp lệ), \code{tld_len} ($-0.35$) và \code{digit_ratio} ($+0.34$). Không thuộc tính nào có $|r|>0.38$, nên mô hình phải kết hợp nhiều thuộc tính.
+
 \label{sec:res-label}
-Bảng~\ref{tab:featlabel} và Hình~\ref{fig:corr} (bên phải) cho hệ số tương quan giữa mỗi thuộc tính và nhãn (0 là hợp lệ, 1 là phishing). Nhóm tính hai loại hệ số. Pearson ($r$) đo quan hệ tuyến tính và dễ bị vài giá trị cực lớn kéo lệch. Spearman ($\rho$) là Pearson tính trên thứ hạng thay vì giá trị, nên đo quan hệ đơn điệu và ít bị giá trị cực lớn ảnh hưởng. Vì nhãn chỉ nhận hai giá trị, cả hai hệ số ở đây cho biết trung bình (hoặc thứ hạng) của thuộc tính ở hai lớp chênh nhau bao nhiêu. Bảng gồm năm thuộc tính có $|r|$ lớn nhất và \code{subdom_cnt}, thuộc tính sẽ được bàn kỹ ở dưới.
-
-\begin{table}[H]
-\centering\small
-\caption{Tương quan của một số thuộc tính với nhãn (tập huấn luyện)}
-\label{tab:featlabel}
-\begin{tabular}{lrrrr}
-\toprule
-\textbf{Thuộc tính} & $\boldsymbol{r}$ & $\boldsymbol{\rho}$ & \thead{Trung bình\\(hợp lệ)} & \thead{Trung bình\\(phishing)} \\
-\midrule
-Số chữ số (\code{digit_cnt}) & $+0.38$ & $+0.39$ & 0.13 & 1.34 \\
-Độ dài đuôi tên miền (\code{tld_len}) & $-0.35$ & $-0.24$ & 4.25 & 3.11 \\
-Tỷ lệ chữ số (\code{digit_ratio}) & $+0.34$ & $+0.38$ & 0.010 & 0.101 \\
-Tỷ lệ chữ cái (\code{letter_ratio}) & $-0.30$ & $-0.26$ & 0.874 & 0.787 \\
-Số chữ cái (\code{letter_cnt}) & $-0.21$ & $-0.20$ & 15.4 & 12.4 \\
-Số tên miền con (\code{subdom_cnt}) & $+0.08$ & $+0.09$ & 0.46 & 0.52 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-URL phishing nhìn chung có nhiều chữ số hơn (trung bình 1.34 so với 0.13) và đuôi tên miền ngắn hơn (\code{com}, \code{xyz} thay vì \code{gov.vn}, \code{edu.vn}). Tuy vậy không thuộc tính nào có $|r|$ vượt quá 0.38, nên không thuộc tính đơn lẻ nào tách được hai lớp; mô hình phải kết hợp nhiều thuộc tính.
-
-Hình~\ref{fig:box} vẽ phân phối theo lớp của tám thuộc tính. Trục tung là $\log(1+x)$; mỗi hộp trải từ phân vị 25\% đến 75\%, vạch đen là trung vị, râu dài tối đa 1.5 lần khoảng tứ phân vị, và các điểm ngoại lai không được vẽ. Ví dụ ở ô \code{digit_cnt}, hộp của lớp hợp lệ dẹt sát 0, tức URL hợp lệ gần như không có chữ số; mép trên hộp của lớp phishing ở khoảng $1.1=\log(1+2)$, tức một phần tư URL phishing có từ 2 chữ số trở lên. Ở ô \code{subdom_cnt}, hộp của hai lớp gần như giống hệt nhau, đúng với $r=0.08$.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth]{features_by_label.png}
-\caption{Phân phối của tám thuộc tính theo nhãn (tập huấn luyện, trục tung là $\log(1+x)$)}
-\label{fig:box}
-\end{figure}
-
-Để biết thuộc tính nào thực sự có ích, nhóm xếp hạng các thuộc tính theo thông tin tương hỗ (mutual information), ước lượng bằng phương pháp láng giềng gần nhất của scikit-learn. Đại lượng này đo việc biết giá trị của thuộc tính giúp giảm bao nhiêu sự không chắc chắn về nhãn; nó bằng 0 khi thuộc tính và nhãn độc lập, và bắt được cả quan hệ phi tuyến. Sau đó nhóm huấn luyện hồi quy logistic (dữ liệu đã lấy log và chuẩn hóa, $C=10$; mục~\ref{sec:res-hp} sẽ cho thấy điểm gần như không đổi với mọi $C\ge 1$) lần lượt với 1, 2, \dots, 21 thuộc tính đứng đầu và đo kết quả trên tập kiểm định. Hình~\ref{fig:select} có ba ô. Ô trái là bảng xếp hạng: đứng đầu là \code{tld_len}, rồi \code{dot_cnt}, \code{letter_ratio}. Ô giữa là macro-F1 khi giữ $k$ thuộc tính đầu. Ô phải dùng phạt L1 thay cho L2; phạt L1 (tổng giá trị tuyệt đối của trọng số) đẩy trọng số của thuộc tính yếu về đúng 0. Trục hoành là $C$, càng sang trái phạt càng nặng; đường xanh là macro-F1 (trục trái), đường cam là số thuộc tính còn trọng số khác 0 (trục phải). Với phạt L1, mô hình chỉ cần 12 thuộc tính có trọng số khác 0 mà macro-F1 vẫn đạt 0.782, ngang với khi phạt nhẹ nhất (lúc đó 17 thuộc tính khác 0, macro-F1 0.780).
+Nhóm xếp hạng thuộc tính theo mutual information và huấn luyện Logistic Regression với $k$ thuộc tính đầu (Hình~\ref{fig:select}). Với 1 đến 8 thuộc tính, macro-F1 trên tập validation đứng ở 0.60; thêm \code{subdom_cnt} thì nhảy lên 0.78, dù thuộc tính này gần như không tương quan với nhãn ($r=0.08$). L1 regularization cho thấy chỉ cần 12 thuộc tính khác 0 là đạt 0.782.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{feature_selection.png}
-\caption{Trái: xếp hạng thuộc tính theo thông tin tương hỗ. Giữa: kết quả trên tập kiểm định khi giữ $k$ thuộc tính đầu. Phải: kết quả khi dùng phạt L1}
+\caption{Trái: xếp hạng theo mutual information. Giữa: macro-F1 trên tập validation khi giữ $k$ thuộc tính đầu. Phải: L1 regularization}
 \label{fig:select}
 \end{figure}
 
-Ô giữa có hai chỗ đáng chú ý. Thuộc tính đứng đầu \code{tld_len} tương quan khá rõ với nhãn trên tập huấn luyện ($r=-0.35$), nhưng kém đi nhiều trên tập kiểm định. Dùng riêng nó để phân loại, với một ngưỡng chọn trên tập huấn luyện (cách làm ở mục~\ref{sec:res-pca}), macro-F1 giảm từ 0.75 trên tập huấn luyện xuống 0.60 trên tập kiểm định: quan hệ giữa độ dài đuôi và nhãn ở tập kiểm định khác hẳn ở tập huấn luyện. Trung bình \code{tld_len} của URL hợp lệ là 4.25 ở tập huấn luyện nhưng chỉ 3.40 ở tập kiểm định, vì tỷ lệ URL hợp lệ có đuôi \code{gov.vn} giảm từ 36\% xuống 8\%, còn ở URL phishing con số này vẫn quanh 3.1. URL hợp lệ không có ngày thu thập, nên khác biệt này đến từ cách tác giả phân bổ URL hợp lệ vào các tập chứ không phải từ thời gian.
-
-Đáng chú ý hơn, với 1 đến 8 thuộc tính, macro-F1 gần như đứng yên ở 0.60; thêm thuộc tính thứ chín là \code{subdom_cnt} thì nhảy lên 0.78. Trong khi đó, thuộc tính này lại có tương quan với nhãn rất thấp ($r=0.08$).
-
-Bảng~\ref{tab:subdom} giải thích điều này. URL có đúng một tên miền con thì 81\% là phishing, nhưng URL có từ hai tên miền con trở lên thì phần lớn lại hợp lệ. Quan hệ ``tăng rồi giảm'' như vậy không phải quan hệ tuyến tính, nên hệ số tương quan gần 0. Một mô hình tuyến tính cũng không biểu diễn được quan hệ này nếu chỉ dùng một mình \code{subdom_cnt}. Nhưng \code{subdom_cnt} tương quan mạnh với \code{dot_cnt} ($r=0.90$), vì số dấu chấm xấp xỉ bằng số tên miền con cộng số dấu chấm nằm trong đuôi cộng 1. Trong mô hình chính (mục~\ref{sec:res-clf}), hồi quy logistic gán trọng số dương cho \code{subdom_cnt} ($+4.51$) và âm cho \code{dot_cnt} ($-1.88$). Kết hợp lại, với cùng số dấu chấm, URL có thêm một tên miền con như \code{www.abc.com} bị đẩy về phía phishing, còn URL có dấu chấm nằm trong đuôi như \code{abc.gov.vn} bị đẩy về phía hợp lệ.
+Bảng~\ref{tab:subdom} giải thích hiện tượng này: quan hệ giữa \code{subdom_cnt} và nhãn tăng rồi giảm, nên hệ số tương quan gần 0. Kết hợp với \code{dot_cnt}, mô hình discriminative được tên miền con thêm vào (\code{www.abc.com}, trọng số $+4.51$) với dấu chấm trong đuôi (\code{abc.gov.vn}, \code{dot_cnt} có trọng số $-1.88$).
 
 \begin{table}[H]
 \centering\small
-\caption{Số tên miền con theo nhãn (tập huấn luyện)}
+\caption{Số tên miền con theo nhãn (tập train)}
 \label{tab:subdom}
 \begin{tabular}{lrrr}
 \toprule
@@ -490,84 +353,41 @@ từ 2 trở lên & 1\,037 & 135 & 12\% \\
 \end{tabular}
 \end{table}
 
-Phần lớn các URL có đúng một tên miền con là URL bắt đầu bằng \code{www.}. Trong tập huấn luyện, 45.7\% URL phishing bắt đầu bằng \code{www.}, trong khi URL hợp lệ chỉ có 0.6\%. Ngoài đời, \code{www.shopee.vn} và \code{shopee.vn} là cùng một trang, nên nhiều khả năng chênh lệch này đến từ cách thu thập: các danh sách tin cậy lưu tên miền trần, còn chongluadao, nguồn chiếm phần lớn URL phishing, lưu nguyên đường link được người dùng báo cáo. Trong tập huấn luyện, 49\% URL của chongluadao có \code{www.}, trong khi tinnhiemmang chỉ có 7.5\% và openphish 19\%. Như vậy \code{www.} chủ yếu là đặc điểm của một nguồn, đúng với khó khăn thứ ba đã nêu ở Chương~1. Mục~\ref{sec:res-www} đo ảnh hưởng của chi tiết này lên mô hình.
+Phần lớn URL có đúng một tên miền con bắt đầu bằng \code{www.}: 45.7\% URL phishing so với 0.6\% URL hợp lệ. Vì \code{www.shopee.vn} và \code{shopee.vn} là cùng một trang, chênh lệch này đến từ cách thu thập: danh sách tin cậy lưu tên miền trần, còn chongluadao lưu nguyên link người dùng báo cáo (49\% URL của chongluadao có \code{www.}, so với 7.5\% của tinnhiemmang). Mục~\ref{sec:res-www} đo ảnh hưởng của chi tiết này.
+
+Ngoài ra, \code{tld_len} kém ổn định giữa các tập: tỷ lệ \code{gov.vn} trong lớp hợp lệ giảm từ 36\% ở tập train xuống 8\% ở tập validation, nên chỉ dùng \code{tld_len} thì macro-F1 giảm từ 0.75 xuống 0.60.
 
 \section{Phân tích thành phần chính (PCA)}
 \label{sec:res-pca}
-Bảng~\ref{tab:pcavar} cho phương sai giải thích cộng dồn của PCA trên 21 thuộc tính số. Bảy thành phần đã giữ được 90.3\% phương sai, nhờ các nhóm thuộc tính trùng thông tin ở mục~\ref{sec:res-corr}. Vì \code{is_ip} luôn bằng 0 nên tổng phương sai sau chuẩn hóa là 20 chứ không phải 21. PC1 chiếm 27.4\%, ứng với giá trị riêng khoảng 5.5: riêng nó đã mang lượng biến thiên bằng khoảng 5.5 thuộc tính gốc.
-
-\begin{table}[H]
-\centering\small
-\caption{Phương sai giải thích cộng dồn của PCA (tập huấn luyện)}
-\label{tab:pcavar}
-\begin{tabular}{lcccc}
-\toprule
-\textbf{Số thành phần giữ lại} & 2 & 5 & 7 & 9 \\
-\midrule
-Phương sai giải thích cộng dồn & 48.2\% & 80.3\% & 90.3\% & 95.5\% \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Bảng~\ref{tab:loadings} cho các thuộc tính có hệ số (trị tuyệt đối) lớn nhất trong ba thành phần đầu, từ đó có thể đặt tên gần đúng cho chúng. PC1 gần như là ``URL dài cỡ nào'': số chữ cái, độ dài URL, số ký tự đặc biệt và số dấu chấm đều có hệ số dương lớn. PC2 là ``URL có tham số hay không''. PC3 là ``nhiều tên miền con và dấu chấm, ít chữ cái''.
-
-\begin{table}[H]
-\centering\small
-\caption{Năm thuộc tính có hệ số lớn nhất trong ba thành phần chính đầu tiên}
-\label{tab:loadings}
-\begin{tabular}{lll}
-\toprule
-\textbf{PC1} & \textbf{PC2} & \textbf{PC3} \\
-\midrule
-\code{letter_cnt} $+0.39$ & \code{query_len} $+0.41$ & \code{spec_ratio} $+0.42$ \\
-\code{url_len} $+0.39$ & \code{eq_cnt} $+0.40$ & \code{letter_ratio} $-0.37$ \\
-\code{special_cnt} $+0.33$ & \code{qm_cnt} $+0.36$ & \code{subdom_cnt} $+0.37$ \\
-\code{dot_cnt} $+0.30$ & \code{under_cnt} $+0.34$ & \code{dot_cnt} $+0.36$ \\
-\code{entropy} $+0.28$ & \code{amp_cnt} $+0.34$ & \code{special_cnt} $+0.34$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Hình~\ref{fig:pairs} vẽ đủ 10 cặp tạo từ năm thành phần đầu, mỗi điểm là một URL tô màu theo nhãn. Để hình đỡ rối, chỉ 8\,000 URL lấy ngẫu nhiên từ tập huấn luyện được vẽ, và các trục được cắt ở phân vị 0.5\% và 99.5\% để vài URL rất dài không ép toàn bộ dữ liệu vào một góc. Các điểm xếp thành những dải thẳng vì phần lớn thuộc tính là số đếm nguyên, nên dữ liệu chỉ nhận các giá trị rời rạc. Hai lớp tách nhau rõ nhất ở ô PC2--PC3, nơi các dải của lớp hợp lệ nằm riêng một góc. Ngược lại, ở ô PC1--PC2, dù giữ nhiều phương sai nhất, hai lớp chồng lên nhau gần hết.
+Hai thành phần đầu giữ 48.2\% phương sai, năm thành phần 80.3\%, bảy thành phần 90.3\%, nhờ các nhóm thuộc tính trùng thông tin. PC1 (27.4\%) là ``độ dài URL'' (hệ số lớn ở \code{letter_cnt}, \code{url_len}, \code{special_cnt}); PC2 (20.8\%) là ``có tham số'' (\code{query_len}, \code{eq_cnt}, \code{qm_cnt}); PC3 (15.1\%) là ``nhiều tên miền con và dấu chấm'' (\code{spec_ratio}, \code{subdom_cnt}, \code{dot_cnt}).
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{pca_pairs.png}
-\caption{Từng cặp trong năm thành phần chính đầu tiên, tô màu theo nhãn (8\,000 URL lấy ngẫu nhiên từ tập huấn luyện)}
+\caption{Từng cặp trong năm thành phần chính đầu tiên, tô màu theo nhãn (8\,000 URL ngẫu nhiên)}
 \label{fig:pairs}
 \end{figure}
 
-Hình này gợi ý rằng thành phần giữ nhiều phương sai nhất chưa chắc có ích nhất cho phân loại. Để kiểm tra, nhóm dùng riêng từng thành phần làm một bộ phân loại đơn giản: chọn một ngưỡng trên tập huấn luyện sao cho macro-F1 cao nhất, URL ở một phía ngưỡng là phishing, phía kia là hợp lệ (phía nào là phishing cũng được chọn trên tập huấn luyện, vì dấu của vector riêng là tùy ý), rồi áp dụng nguyên quy tắc đó cho tập kiểm định. Trên tập kiểm định, thành phần tốt nhất là PC3 (macro-F1 0.62), còn PC1 chỉ đạt 0.46, gần với mốc 0.44 của mô hình luôn trả lời ``phishing''. Lý do là PCA chọn hướng theo phương sai mà không nhìn nhãn: hướng dữ liệu trải rộng nhất ở đây là độ dài URL, mà quan hệ giữa độ dài và nhãn không đơn điệu. URL hợp lệ có cả loại rất ngắn lẫn loại dài như các trang \code{gov.vn} (đỉnh riêng của lớp hợp lệ ở ô PC1 trong Hình~\ref{fig:complabel}), nên một ngưỡng duy nhất trên PC1 không tách được hai lớp.
+Trên Hình~\ref{fig:pairs}, hai lớp tách rõ nhất ở ô PC2--PC3, còn ở ô PC1--PC2 chồng lên nhau gần hết. Các điểm xếp thành dải vì thuộc tính đếm chỉ nhận giá trị nguyên. Dùng riêng từng thành phần với một ngưỡng chọn trên tập train, PC3 tốt nhất trên tập validation (macro-F1 0.62) còn PC1 chỉ 0.46, gần mốc 0.44. PCA chọn hướng theo phương sai mà không nhìn nhãn; hướng trải rộng nhất là độ dài URL, nhưng URL hợp lệ có cả loại rất ngắn lẫn loại dài như các trang \code{gov.vn}, nên một ngưỡng trên PC1 không tách được hai lớp.
 
-\section{Phân tích biệt thức tuyến tính (LDA)}
+\section{Linear Discriminant Analysis (LDA)}
 \label{sec:res-lda}
-Vì có hai lớp, LDA nén 21 thuộc tính số xuống đúng một trục. Dùng riêng trục này với một ngưỡng như trên, macro-F1 trên tập kiểm định đã là 0.77 (trên tập huấn luyện là 0.84), cao hơn hẳn bất kỳ thành phần PCA nào đứng riêng. Lợi thế này một phần là đương nhiên, vì LDA dùng nhãn còn PCA thì không. Trọng số lớn nhất trên trục LDA thuộc về \code{subdom_cnt} ($+3.22$), khớp với phát hiện về \code{www.} ở mục~\ref{sec:res-label}. Thuộc tính \code{dot_cnt}, tương quan 0.90 với nó, có trọng số ngược dấu ($-2.89$): hai trọng số bù trừ nhau, nên chỉ tổ hợp của chúng mới có ý nghĩa, không nên đọc riêng từng cái.
-
-Trục LDA chỉ giữ 0.3\% phương sai của dữ liệu, tính bằng phương sai của dữ liệu khi chiếu lên hướng LDA (đã chuẩn hóa về độ dài 1) chia cho tổng phương sai. Con số nhỏ vì công thức Fisher ưu tiên những hướng mà bên trong mỗi lớp ít biến động (mẫu số nhỏ), và những hướng như vậy thường giữ ít phương sai.
-
-LDA chỉ có một thành phần nên không vẽ được theo cặp như PCA. Thay vào đó, Hình~\ref{fig:lda} vẽ histogram của dữ liệu trên trục LDA, cắt ở phân vị 0.5\% và 99.5\%. Trục tung là mật độ: mỗi histogram được chuẩn hóa để diện tích bằng 1, nên một nguồn nhỏ như openphish (296 URL) trông cao ngang nguồn lớn như chongluadao. Ở ô trái, URL phishing dồn về phía bên phải. URL hợp lệ tách thành nhiều đỉnh, và ô phải cho thấy mỗi đỉnh ứng với một nguồn: đỉnh quanh $-2$ gần như toàn URL của tinnhiem; đỉnh ở mép trái quanh $-4$ chủ yếu là URL của Tranco và một phần tinnhiem; còn hai đỉnh quanh $-0.9$ và $-0.4$ là URL của Tranco nằm sát vùng phishing. Hai đỉnh sau là nhóm URL hợp lệ khó tách khỏi phishing nhất trên trục này.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth]{lda_projection.png}
-\caption{Histogram dữ liệu trên trục LDA, theo nhãn (trái) và theo nguồn (phải). Trục tung là mật độ, chuẩn hóa riêng cho từng nhóm}
-\label{fig:lda}
-\end{figure}
+LDA nén 21 thuộc tính xuống một trục. Dùng riêng trục này với một ngưỡng, macro-F1 trên tập validation đạt 0.77, cao hơn hẳn mọi thành phần PCA. Trọng số lớn nhất thuộc về \code{subdom_cnt} ($+3.22$) và \code{dot_cnt} ($-2.89$), khớp với phân tích ở mục~\ref{sec:res-label}. Trục LDA chỉ giữ 0.3\% phương sai, vì tiêu chí Fisher ưu tiên hướng có độ biến động trong lớp nhỏ.
 
 \section{Thống kê các thành phần mới và quan hệ với nhãn}
 \label{sec:res-comp}
-Mỗi thành phần (PC1 đến PC5 và trục LDA) được coi là một cột dữ liệu mới; Bảng~\ref{tab:comp} cho các tham số thống kê của chúng. Mọi thành phần đều có trung bình 0. Với các PC, cột \% phương sai bằng bình phương độ lệch chuẩn chia cho tổng phương sai (20). Với trục LDA thì không: scikit-learn co giãn trục sao cho phương sai trong mỗi lớp bằng 1, nên độ lệch chuẩn 1.40 không cùng thang với con số 0.3\%.
+Bảng~\ref{tab:comp} coi mỗi thành phần là một cột dữ liệu mới. Mọi thành phần có trung bình 0, độ lệch chuẩn của PC giảm dần. PC2 và PC5 có giá trị cực xa (PC2 tới 121) do vài URL có tham số.
 
 \begin{table}[H]
 \centering\small
-\caption{Thống kê của các thành phần trên tập huấn luyện. Hai cột cuối là macro-F1 khi dùng riêng thành phần đó với một ngưỡng (mục~\ref{sec:res-pca})}
+\caption{Thống kê các thành phần trên tập train; hai cột cuối là macro-F1 khi dùng riêng thành phần đó với một ngưỡng}
 \label{tab:comp}
 \footnotesize
 \begin{tabular}{lccccccc}
 \toprule
  & & & & & & \multicolumn{2}{c}{\textbf{Macro-F1}} \\
 \cmidrule(lr){7-8}
-\textbf{Thành phần} & \thead{\%\\phương sai} & \thead{Độ lệch\\chuẩn} & \thead{Min / max} & \thead{Trung bình\\hợp lệ / phishing} & \thead{$r$ với\\nhãn} & \thead{Huấn\\luyện} & \thead{Kiểm\\định} \\
+\textbf{Thành phần} & \thead{\%\\phương sai} & \thead{Độ lệch\\chuẩn} & \thead{Min / max} & \thead{Trung bình\\hợp lệ / phishing} & \thead{$r$ với\\nhãn} & Train & Validation \\
 \midrule
 PC1 & 27.4\% & 2.34 & $-7.3$ / $+45.8$ & $+0.76$ / $-0.32$ & $-0.21$ & 0.65 & 0.46 \\
 PC2 & 20.8\% & 2.04 & $-2.0$ / $+121.1$ & $-0.50$ / $+0.21$ & $+0.16$ & 0.64 & 0.52 \\
@@ -579,82 +399,56 @@ Trục LDA & 0.3\% & 1.40 & $-6.5$ / $+4.4$ & $-1.50$ / $+0.64$ & $+0.70$ & 0.84
 \end{tabular}
 \end{table}
 
-Độ lệch chuẩn giảm dần từ PC1 tới PC5, đúng như cách PCA sắp xếp. PC2 và PC5 có vài giá trị nằm cực xa phần còn lại, do vài URL có tham số: ví dụ PC2 có giá trị lớn nhất là 121 trong khi độ lệch chuẩn chỉ khoảng 2.
-
-Các thành phần PCA chỉ tương quan yếu với nhãn ($|r|$ không quá 0.24). Thành phần tốt nhất trên tập huấn luyện là PC5 (macro-F1 0.66), nhưng trên tập kiểm định lại là PC3 (0.62), còn PC5 chỉ đạt 0.50: khả năng phân biệt của từng PC thay đổi giữa tập huấn luyện và tập kiểm định, nên PC không phải là thuộc tính ổn định để phân loại. Ngược lại, trục LDA tương quan rõ với nhãn ($r=0.70$); trung bình hai lớp cách nhau 2.14, tức 2.14 lần độ lệch chuẩn bên trong mỗi lớp (bằng 1 theo cách scikit-learn co giãn trục). Hình~\ref{fig:complabel} cho thấy điều này: trên các PC, histogram của hai lớp chồng lên nhau gần hết; trên trục LDA, hai lớp tách ra khá rõ.
+Các PC chỉ tương quan yếu với nhãn ($|r|\le 0.24$), và PC tốt nhất đổi từ PC5 trên tập train sang PC3 trên tập validation, nên chúng không phải thuộc tính ổn định để phân loại. Trục LDA tương quan mạnh với nhãn ($r=0.70$), trung bình hai lớp cách nhau 2.14 độ lệch chuẩn trong lớp. Hình~\ref{fig:complabel} thể hiện điều này: trên các PC, hai lớp chồng lên nhau; trên trục LDA, chúng tách khá rõ.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{components_vs_label.png}
-\caption{Phân phối của PC1 đến PC5 và trục LDA theo nhãn (tập huấn luyện)}
+\includegraphics[width=0.9\textwidth]{components_vs_label.png}
+\caption{Phân phối của PC1 đến PC5 và trục LDA theo nhãn (tập train)}
 \label{fig:complabel}
 \end{figure}
 
 \section{So sánh hai phương pháp giảm chiều}
 \label{sec:res-compare}
-Bảng~\ref{tab:pcalda} tóm tắt sự khác nhau. PCA giúp hiểu cấu trúc dữ liệu: nó chỉ ra các nhóm thuộc tính trùng thông tin, làm lộ các URL bất thường và cho phép vẽ dữ liệu 21 chiều lên mặt phẳng. Nhưng vì không nhìn nhãn, nó không phải cách giảm chiều tốt cho bài toán phân loại này. LDA thì ngược lại: giữ đúng thông tin cần để phân loại, nhưng chỉ có một chiều nên không dùng để khám phá dữ liệu được.
-
-\begin{table}[H]
-\centering\small
-\caption{So sánh PCA và LDA trên 21 thuộc tính số}
-\label{tab:pcalda}
-\begin{tabularx}{\textwidth}{lYY}
-\toprule
- & \textbf{PCA} & \textbf{LDA} \\
-\midrule
-Có dùng nhãn không & Không & Có \\
-Mục tiêu & Giữ nhiều phương sai nhất & Tách hai lớp xa nhất \\
-Số thành phần tối đa & Bằng số thuộc tính & Số lớp trừ 1, ở đây là 1 \\
-Phương sai giữ được & 5 thành phần: 80.3\%; 7 thành phần: 90.3\% & 0.3\% \\
-Tương quan với nhãn (thành phần tốt nhất) & Yếu, $|r|\le 0.24$ & Mạnh, $r=0.70$ \\
-Macro-F1 trên tập kiểm định (một thành phần, một ngưỡng) & 0.62 (PC3) & 0.77 \\
-\bottomrule
-\end{tabularx}
-\end{table}
+PCA không dùng nhãn, giữ nhiều phương sai nhất (7 thành phần: 90.3\%), hữu ích để hiểu cấu trúc dữ liệu, phát hiện thuộc tính trùng thông tin và trực quan hóa, nhưng thành phần tốt nhất chỉ đạt macro-F1 0.62. LDA dùng nhãn, chỉ có một thành phần và giữ 0.3\% phương sai, nhưng tương quan với nhãn $r=0.70$ và đạt 0.77. Như vậy PCA phù hợp để khám phá dữ liệu, còn LDA phù hợp để giảm chiều phục vụ phân loại.
 
 \section{Phân cụm dữ liệu}
 \label{sec:res-cluster}
-Nhóm phân cụm 21 thuộc tính số của tập huấn luyện mà không dùng nhãn. Đuôi tên miền không được đưa vào, vì K-Means dựa trên khoảng cách Euclid mà các cột one-hot không cùng thang với các cột số; các kết luận dưới đây vì thế chỉ nói về phần thuộc tính số. Hình~\ref{fig:clsel} có bốn ô: inertia của K-Means, silhouette của hai thuật toán, BIC của GMM (trục tung có hệ số $10^6$), và ARI của cụm so với nhãn và so với nguồn cho cả hai thuật toán.
+Nhóm phân cụm 21 thuộc tính số của tập train, không dùng nhãn. Với elbow method (Hình~\ref{fig:clsel}, trái), inertia giảm 17--18\% mỗi khi tăng $k$ ở $k\le 4$, khoảng 13\% ở $k=5$ và $k=6$, và từ 12\% trở xuống khi $k\ge 7$. Đường cong thoải dần quanh $k=4$--6, nên nhóm chọn $k=6$ cho cả K-Means và GMM.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{clustering_selection.png}
-\caption{Các chỉ số chọn số cụm $k$ và ARI của cụm so với nhãn và so với nguồn, cho K-Means và GMM}
+\caption{Trái: elbow method cho K-Means. Phải: ARI của cụm so với nhãn và với nguồn}
 \label{fig:clsel}
 \end{figure}
 
-Các chỉ số không thống nhất về $k$. Đường inertia giảm đều, không có điểm gãy rõ. Silhouette của K-Means chỉ nằm trong khoảng 0.26 đến 0.33 (giá trị tối đa có thể là 1), tức dữ liệu có cấu trúc cụm nhưng các cụm không tách nhau rõ; nó cao nhất ở $k=10$ (0.325). Silhouette của GMM cao nhất ở $k=2$ (0.435), nhưng hai cụm này gần như không liên quan tới nhãn (ARI xấp xỉ 0).
-
-BIC của GMM vẫn còn giảm đến $k=10$, và không giảm đều (ở $k=4$ thấp hơn $k=5$); các thuộc tính gần như luôn bằng 0 làm hiệp phương sai của một số thành phần gần suy biến, nên nhóm không dựa vào BIC để chọn $k$. Silhouette của K-Means ở $k=5$ và $k=6$ (0.300 và 0.303) gần như bằng nhau và không kém $k=10$ nhiều. Nhóm chọn $k=6$ cho cả hai thuật toán vì số cụm vừa phải, dễ mô tả. Vì ARI với nhãn thấp ở mọi $k$, kết luận bên dưới không phụ thuộc vào lựa chọn này.
-
-Để đánh giá định lượng quan hệ giữa cụm và nhãn, nhóm dùng ARI và NMI. ARI giữa cụm và nhãn rất thấp ở mọi $k$: cao nhất chỉ 0.07 với K-Means và 0.19 với GMM. ARI của GMM dao động mạnh giữa các $k$ liền nhau; GMM chỉ được khởi tạo một lần (mặc định của scikit-learn), nên kết quả ở từng $k$ có thể chưa ổn định. Nhóm cũng so cụm với nguồn của URL, gồm năm nguồn như ở Bảng~\ref{tab:sources} (trong hình gọi là \textit{source family}). Với K-Means, ở cả 9 giá trị $k$, ARI với nguồn đều cao hơn ARI với nhãn. Tại $k=6$, ARI của K-Means là 0.007 với nhãn và 0.039 với nguồn; của GMM là 0.098 và 0.141. NMI (không vẽ trong hình) cho kết quả cùng chiều: tại $k=6$, NMI của K-Means là 0.068 với nhãn và 0.152 với nguồn, của GMM là 0.175 và 0.260. Nguồn có năm nhóm còn nhãn chỉ có hai, nên hai con số không hoàn toàn cùng thang đo; dù vậy các con số đều nhỏ và cùng xu hướng: các cụm gắn với nguồn thu thập nhiều hơn là với nhãn.
+ARI giữa cụm và nhãn thấp ở mọi $k$ (cao nhất 0.07 với K-Means, 0.19 với GMM). Tại $k=6$, ARI của K-Means là 0.007 với nhãn và 0.039 với nguồn; của GMM là 0.098 và 0.141. NMI cho kết quả cùng chiều (K-Means 0.068 và 0.152; GMM 0.175 và 0.260). Với K-Means, ở cả 9 giá trị $k$, ARI với nguồn đều cao hơn ARI với nhãn: các cụm gắn với nguồn thu thập nhiều hơn là với nhãn.
 
 \begin{table}[H]
 \centering\small
-\caption{Đặc điểm của sáu cụm K-Means (tập huấn luyện), sắp theo kích thước giảm dần; số thứ tự cụm là tùy ý}
+\caption{Đặc điểm sáu cụm K-Means (tập train)}
 \label{tab:profiles}
 \begin{tabularx}{\textwidth}{crrrrY}
 \toprule
 \textbf{Cụm} & \textbf{Số URL} & \textbf{\% phishing} & \textbf{\% có \code{www.}} & \textbf{\% đuôi \code{.vn}} & \textbf{Đặc điểm} \\
 \midrule
-1 & 15\,380 (42\%) & 64\% & 53\% & 36\% & Tên miền trần, một nửa có \code{www.} \\
-0 & 13\,241 (36\%) & 61\% & 0.1\% & 13\% & Tên miền trần, không có \code{www.} \\
-3 & 8\,154 (22\%) & 96\% & 46\% & 2\% & Không phải đuôi \code{.vn}, nhiều chữ số \\
+1 & 15\,380 & 64\% & 53\% & 36\% & Tên miền trần, một nửa có \code{www.} \\
+0 & 13\,241 & 61\% & 0.1\% & 13\% & Tên miền trần, không có \code{www.} \\
+3 & 8\,154 & 96\% & 46\% & 2\% & Không phải \code{.vn}, nhiều chữ số \\
 2 & 102 & 92\% & 7\% & 5\% & Có đường dẫn, URL dài \\
-5 & 27 & 100\% & 30\% & 0\% & Có tham số, nhiều chữ số và dấu gạch ngang \\
-4 & 5 & 100\% & 100\% & 0\% & URL rất dài (trung vị 154 ký tự) \\
+5 & 27 & 100\% & 30\% & 0\% & Có tham số \\
+4 & 5 & 100\% & 100\% & 0\% & URL rất dài \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Bảng~\ref{tab:profiles} mô tả sáu cụm của K-Means (cột ``\% đuôi \code{.vn}'' tính mọi đuôi kết thúc bằng \code{.vn}, gồm cả \code{gov.vn}, \code{edu.vn}). Hai cụm lớn nhất, chiếm 78\% dữ liệu, khác nhau chủ yếu ở số tên miền con: 53\% URL của cụm 1 có \code{www.}, cụm 0 gần như không có (0.1\%), còn tỷ lệ phishing của hai cụm gần như bằng nhau (64\% và 61\%). K-Means đã chia dữ liệu theo \code{subdom_cnt}, thuộc tính mà như mục~\ref{sec:res-label} đã phân tích phần lớn phản ánh tiền tố \code{www.}. Cụm 3 gần như toàn phishing, gồm các URL không có đuôi \code{.vn} và có nhiều chữ số. Ba cụm còn lại rất nhỏ (5, 27 và 102 URL), chỉ chứa các URL dài hoặc có tham số. K-Means dành riêng cụm cho chúng vì các điểm này nằm rất xa phần còn lại; trên thực tế K-Means chỉ chia dữ liệu thành khoảng ba nhóm lớn. Nhóm không lập bảng tương tự cho GMM; GMM có ARI với nhãn cao hơn K-Means nhưng vẫn ở mức thấp.
-
-Hình~\ref{fig:clscatter} vẽ 8\,000 URL lấy ngẫu nhiên từ tập huấn luyện trên mặt phẳng PC1--PC2, với màu là cụm và hình dạng điểm là nhãn (tròn là hợp lệ, dấu x là phishing). Màu của hai ô không tương ứng với nhau, vì số thứ tự cụm của mỗi thuật toán là tùy ý. Trong cùng một màu có lẫn cả hai hình dạng, khớp với ARI thấp. Mặt phẳng PC1--PC2 chỉ giữ 48\% phương sai nên các cụm chồng nhau trên hình vẫn có thể tách nhau ở các chiều khác.
+Hai cụm lớn nhất (78\% dữ liệu) khác nhau chủ yếu ở việc có \code{www.} hay không, trong khi tỷ lệ phishing gần như bằng nhau (64\% và 61\%) (Bảng~\ref{tab:profiles}). Cụm 3 gần như toàn phishing, gồm URL không có đuôi \code{.vn} và nhiều chữ số. Ba cụm còn lại rất nhỏ, chứa các URL dài hoặc có tham số nằm xa phần còn lại. Hình~\ref{fig:clscatter} cho thấy trong mỗi cụm lẫn cả hai nhãn, khớp với ARI thấp.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{cluster_scatter.png}
-\caption{Cụm K-Means (trái) và GMM (phải) với $k=6$ trên mặt phẳng PC1--PC2: màu là cụm, hình dạng là nhãn}
+\includegraphics[width=0.9\textwidth]{cluster_scatter.png}
+\caption{Cụm K-Means (trái) và GMM (phải), $k=6$, trên mặt phẳng PC1--PC2: màu là cụm, hình dạng là nhãn}
 \label{fig:clscatter}
 \end{figure}
 
@@ -663,27 +457,29 @@ Hình~\ref{fig:clscatter} vẽ 8\,000 URL lấy ngẫu nhiên từ tập huấn 
 
 \subsection{Chọn siêu tham số}
 \label{sec:res-hp}
-Phần này dùng 21 thuộc tính số cùng 21 cột one-hot (42 chiều); riêng Naive Bayes có bỏ bớt thuộc tính, xem dưới. Bảng~\ref{tab:reg} và Bảng~\ref{tab:regnb} là kết quả khi thử các giá trị siêu tham số.
+Đầu vào gồm 21 thuộc tính số và 21 cột one-hot (42 chiều).
 
 \begin{table}[H]
 \centering\small
-\caption{Hồi quy logistic: macro-F1 theo $C$ (42 chiều)}
+\caption{Logistic Regression: macro-F1 theo $C$}
 \label{tab:reg}
 \begin{tabular}{lccccc}
 \toprule
 $C$ & 0.01 & 0.1 & \textbf{1} & 10 & 100 \\
 \midrule
-Tập huấn luyện & 0.842 & 0.865 & 0.867 & 0.867 & 0.868 \\
-Tập kiểm định & 0.765 & 0.793 & \textbf{0.796} & 0.795 & 0.795 \\
-Chênh lệch (huấn luyện $-$ kiểm định) & $+0.077$ & $+0.072$ & $+0.072$ & $+0.072$ & $+0.072$ \\
+Tập train & 0.842 & 0.865 & 0.867 & 0.867 & 0.868 \\
+Tập validation & 0.765 & 0.793 & \textbf{0.796} & 0.795 & 0.795 \\
+Chênh lệch & $+0.077$ & $+0.072$ & $+0.072$ & $+0.072$ & $+0.072$ \\
 Trọng số của \code{gov.vn} & $-3.03$ & $-6.67$ & $-10.25$ & $-12.22$ & $-12.80$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+Với Logistic Regression (Bảng~\ref{tab:reg}), $C$ quá nhỏ làm mô hình đơn giản quá mức; từ $C=1$ điểm không đổi nên nhóm chọn $C=1$. Đuôi \code{gov.vn} không có URL phishing nào trong tập train, nên không có regularization thì trọng số của nó sẽ tiến về $-\infty$; L2 regularization giữ trọng số này hữu hạn.
+
 \begin{table}[H]
 \centering\small
-\caption[Naive Bayes Gaussian: macro-F1 theo var\_smoothing]{Naive Bayes Gaussian: macro-F1 trên tập kiểm định theo \code{var_smoothing}}
+\caption[Gaussian Naive Bayes: macro-F1 theo var\_smoothing]{Gaussian Naive Bayes: macro-F1 trên tập validation theo \code{var_smoothing}}
 \label{tab:regnb}
 \begin{tabular}{lcccc}
 \toprule
@@ -695,22 +491,18 @@ Bỏ 8 thuộc tính gần như luôn bằng 0 (34 chiều) & 0.605 & 0.580 & 0.
 \end{tabular}
 \end{table}
 
-Với hồi quy logistic, $C$ quá nhỏ (phạt quá nặng) làm điểm trên tập kiểm định giảm, tức mô hình bị đơn giản quá mức. Từ $C=1$ trở lên điểm gần như không đổi, nên nhóm chọn $C=1$, giá trị nhỏ nhất (mô hình đơn giản nhất) trong số các giá trị cho điểm tốt nhất. Dòng cuối của Bảng~\ref{tab:reg} cho thấy tác dụng của phạt L2. Đuôi \code{gov.vn} không có URL phishing nào trong tập huấn luyện, nên nếu không có phạt, trọng số của nó sẽ giảm mãi về $-\infty$; phạt càng nặng thì trọng số này càng bị giữ gần 0.
-
-Với Naive Bayes, \code{var_smoothing} làm macro-F1 dao động trong khoảng 0.40--0.46 khi giữ mọi thuộc tính và 0.57--0.61 khi bỏ bớt thuộc tính, không theo một chiều rõ ràng. Thay đổi có tác dụng lớn hơn nhiều là bỏ các thuộc tính bằng 0 ở ít nhất 99\% URL huấn luyện; việc bỏ hay không cũng là một siêu tham số, chọn trên tập kiểm định như đã nói ở mục~\ref{sec:eval}. Có 8 thuộc tính như vậy: \code{is_ip}, \code{eq_cnt}, \code{qm_cnt}, \code{amp_cnt}, \code{under_cnt}, \code{slash_cnt}, \code{path_len} và \code{query_len}. Bỏ chúng giúp macro-F1 tăng từ 0.46 lên 0.61, nên Naive Bayes chỉ dùng 13 thuộc tính số (34 chiều khi tính cả one-hot), trong khi hồi quy logistic dùng đủ 21. Danh sách thuộc tính bị bỏ được xác định trên tập huấn luyện. Naive Bayes Gaussian cũng được áp dụng cho các cột one-hot, dù cột 0/1 không có phân phối chuẩn; với phần này, Naive Bayes Bernoulli sẽ phù hợp hơn. Nhóm giữ một mô hình Gaussian cho mọi cột để hai mô hình nhận cùng một đầu vào; \code{var_smoothing} $=0.1$ giữ cho phương sai của các cột như \code{gov.vn}, vốn luôn bằng 0 ở lớp phishing, không quá nhỏ.
-
-Lý do của bước này là điểm yếu đã phân tích ở mục~\ref{sec:theory-clf}. Năm thuộc tính \code{query_len}, \code{qm_cnt}, \code{eq_cnt}, \code{amp_cnt} và \code{under_cnt} bằng 0 ở toàn bộ URL hợp lệ trong tập huấn luyện, nên phương sai của chúng trong lớp hợp lệ bằng 0. Để thấy rõ cơ chế, nhóm chạy thêm một Naive Bayes chỉ dùng 21 thuộc tính số, không bỏ thuộc tính nào, với \code{var_smoothing} mặc định ($10^{-9}$); cấu hình này chỉ để chẩn đoán nên không có trong bảng. Cả hai hệ quả ở mục~\ref{sec:theory-clf} đều xuất hiện. Hầu hết URL phishing cũng bằng 0 ở các thuộc tính này, nên mỗi thuộc tính kéo vế trái của~\eqref{eq:nb} xuống khoảng 10.5, nghiêng về lớp hợp lệ; kết quả là mô hình bỏ sót 5\,489 trên 5\,705 URL phishing của tập kiểm định. Ngược lại, trang Cổng dịch vụ công \code{dichvucong.gov.vn/p/home/...} bị chấm là phishing với xác suất 1.00 chỉ vì có đường dẫn phía sau tên miền: \code{path_len} và \code{slash_cnt} bằng 0 ở hơn 99.7\% URL hợp lệ, nên phương sai của chúng trong lớp hợp lệ rất nhỏ. Sau khi bỏ 8 thuộc tính và dùng \code{var_smoothing} $=0.1$, mô hình Naive Bayes cuối cùng chấm trang này gần như bằng 0.
+Với Naive Bayes (Bảng~\ref{tab:regnb}), thay đổi có tác dụng lớn nhất là bỏ 8 thuộc tính bằng 0 ở ít nhất 99\% URL train (\code{is_ip}, \code{eq_cnt}, \code{qm_cnt}, \code{amp_cnt}, \code{under_cnt}, \code{slash_cnt}, \code{path_len}, \code{query_len}), giúp macro-F1 tăng từ 0.46 lên 0.61. Đây đúng là điểm yếu đã phân tích ở mục~\ref{sec:theory-clf}: khi giữ các thuộc tính này với \code{var_smoothing} mặc định, mô hình bỏ sót 5\,489/5\,705 URL phishing của tập validation, và chấm \code{dichvucong.gov.vn/p/home/...} là phishing với xác suất 1.00 chỉ vì có đường dẫn. Cấu hình cuối cùng dùng 13 thuộc tính số (34 chiều) và \code{var_smoothing} $=0.1$.
 
 \subsection{Dữ liệu gốc và dữ liệu đã giảm chiều}
-Hai mô hình được chạy trên bốn loại đầu vào: (1) chỉ 21 thuộc tính số; (2) thêm 21 cột one-hot, tổng 42 chiều; (3) dữ liệu 42 chiều nén bằng PCA còn 14 chiều, tức một phần ba số chiều theo gợi ý của đề bài; (4) dữ liệu 42 chiều nén bằng LDA còn 1 chiều. Ở (3) và (4), cả hai mô hình đều nhận cùng một đầu vào. Cần lưu ý PCA và LDA ở đây khác với ở mục~\ref{sec:res-pca} và~\ref{sec:res-lda}: chúng được học trên 42 chiều, gồm cả các cột one-hot, thay vì 21 thuộc tính số. Các cột one-hot không được chuẩn hóa nên có phương sai nhỏ (không quá 0.25), vì vậy 14 thành phần PCA chủ yếu vẫn là tổ hợp của các thuộc tính số. Kết quả ở Bảng~\ref{tab:inputs}.
+Hai mô hình được chạy trên bốn loại đầu vào: 21 thuộc tính số; thêm one-hot (42 chiều); PCA còn 14 chiều (một phần ba); và LDA còn 1 chiều. PCA và LDA ở đây được học trên 42 chiều.
 
 \begin{table}[H]
 \centering\small
-\caption{Macro-F1 của hai mô hình trên bốn loại đầu vào. Số trong ngoặc là số chiều đầu vào (hồi quy logistic / Naive Bayes)}
+\caption{Macro-F1 trên bốn loại đầu vào (trong ngoặc: số chiều logistic / NB)}
 \label{tab:inputs}
 \begin{tabular}{lcccc}
 \toprule
- & \multicolumn{2}{c}{\textbf{Tập kiểm định}} & \multicolumn{2}{c}{\textbf{Tập kiểm tra}} \\
+ & \multicolumn{2}{c}{\textbf{Tập validation}} & \multicolumn{2}{c}{\textbf{Tập test}} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 \textbf{Đầu vào} & Logistic & NB & Logistic & NB \\
 \midrule
@@ -723,24 +515,20 @@ Luôn trả lời ``phishing'' & 0.440 & & 0.363 & \\
 \end{tabular}
 \end{table}
 
-Trên dữ liệu gốc, hồi quy logistic tốt hơn Naive Bayes rõ rệt (0.796 so với 0.610 trên tập kiểm định), đúng như kỳ vọng ở mục~\ref{sec:theory-clf}. Thêm đuôi tên miền giúp cả hai mô hình (hồi quy logistic từ 0.780 lên 0.796, Naive Bayes từ 0.539 lên 0.610), vì đuôi mang thông tin mà các thuộc tính số không có.
+Trên dữ liệu gốc, Logistic Regression tốt hơn Naive Bayes rõ rệt (0.796 so với 0.610), đúng như kỳ vọng. Thêm đuôi tên miền giúp cả hai mô hình. PCA làm Logistic Regression giảm xuống 0.616: hướng phân biệt tốt nhất (trục LDA) chỉ chiếm 0.3\% phương sai nên bị PCA loại bỏ, và các cột one-hot có phương sai nhỏ nên mất gần hết thông tin đuôi tên miền. Với Naive Bayes, PCA nhỉnh hơn (0.629; trên tập test 0.837) vì các thành phần không tương quan với nhau. LDA nén còn một chiều mà Logistic Regression gần như không mất gì (0.786), còn Naive Bayes tăng lên 0.785: với một chiều, giả định độc lập không còn ý nghĩa, và cả hai mô hình chỉ còn là đặt ngưỡng trên trục LDA (dự đoán chỉ khác nhau ở 101/7\,266 URL).
 
-PCA làm hồi quy logistic giảm từ 0.796 xuống 0.616, thấp hơn cả khi chỉ dùng 21 thuộc tính số. Mục~\ref{sec:res-lda} đã cho thấy hướng phân biệt tốt nhất, trục LDA, chỉ giữ 0.3\% phương sai, nên đây chính là loại hướng PCA bỏ đi đầu tiên. Ngoài ra các cột one-hot có phương sai nhỏ, nên PCA giữ lại rất ít thông tin về đuôi tên miền. Với Naive Bayes, PCA cho kết quả nhỉnh hơn một chút (0.610 lên 0.629). Các thành phần chính không tương quan với nhau (dù chưa chắc độc lập), nên các thuộc tính trùng thông tin không còn bị đếm nhiều lần. Chênh lệch trên tập kiểm định nhỏ (0.019), nhưng trên tập kiểm tra lớn hơn (0.789 lên 0.837), nên PCA có thể giúp Naive Bayes; với chỉ hai con số này, nhóm chưa đủ căn cứ để khẳng định.
+Điểm trên tập test cao hơn tập validation (0.910 so với 0.796) chủ yếu do thành phần lớp hợp lệ: \code{gov.vn} chiếm 50\% URL hợp lệ của tập test nhưng chỉ 8\% của tập validation, và mô hình gần như luôn nhận đúng các URL này. Bỏ URL \code{gov.vn}, macro-F1 trên tập test còn 0.848.
 
-LDA nén dữ liệu còn một chiều mà hồi quy logistic gần như không mất gì (0.786), còn Naive Bayes tăng từ 0.610 lên 0.785. Với một chiều duy nhất thì không còn thuộc tính nào để giả định độc lập với nhau, nên điểm yếu lớn nhất của Naive Bayes biến mất. Cũng vì chỉ có một chiều, cả hai mô hình chỉ còn là việc đặt một ngưỡng trên trục LDA; hai ngưỡng gần như trùng nhau, và dự đoán của hai mô hình chỉ khác nhau ở 101 trên 7\,266 URL kiểm định. Vì thế ở dòng LDA, điểm của hai mô hình gần như bằng nhau: cả hai thực chất đều trở thành bộ phân loại LDA, và điểm 0.785 của Naive Bayes chủ yếu là công của LDA. Mọi cấu hình đều tốt hơn hẳn mô hình luôn trả lời ``phishing''.
-
-Điểm trên tập kiểm tra cao hơn trên tập kiểm định (0.910 so với 0.796). Hai tập có tỷ lệ nhãn rất khác nhau (57.0\% và 78.5\% phishing), và lớp hợp lệ cũng khác nhau: đuôi \code{gov.vn} chiếm 50\% URL hợp lệ của tập kiểm tra, nhưng chỉ 8\% của tập kiểm định (36\% ở tập huấn luyện). Mô hình gần như luôn nhận đúng URL \code{gov.vn} là hợp lệ, nên tập kiểm tra dễ hơn: bỏ các URL \code{gov.vn} đi thì macro-F1 của hồi quy logistic trên tập kiểm tra giảm từ 0.910 xuống 0.848, còn trên tập kiểm định chỉ giảm từ 0.796 xuống 0.779. Phần chênh lệch vì vậy chủ yếu nằm ở lớp hợp lệ: hồi quy logistic cho qua đúng 58\% URL hợp lệ của tập kiểm định nhưng 83\% của tập kiểm tra (Bảng~\ref{tab:metrics}). Ngoài ra macro-F1 tự nó phụ thuộc tỷ lệ hai lớp, vì F1 của mỗi lớp phụ thuộc số URL của lớp kia bị đoán nhầm sang. Vì vậy nhóm chỉ so sánh các mô hình trên cùng một tập, không so điểm của tập này với tập kia.
-
-\subsection{Ma trận nhầm lẫn}
-Bảng~\ref{tab:metrics} và Hình~\ref{fig:roc} so sánh chi tiết hai mô hình trên đầu vào đầy đủ (42 chiều cho hồi quy logistic, 34 chiều cho Naive Bayes). Hai mô hình mắc lỗi theo hai kiểu khác nhau. Hồi quy logistic bắt được gần hết phishing (recall 0.956 trên tập kiểm định) nhưng báo nhầm nhiều URL hợp lệ (654 trên 1\,561). Naive Bayes cho qua đúng nhiều URL hợp lệ hơn (specificity 0.660 so với 0.581) nhưng bỏ sót 1\,891 trên 5\,705 URL phishing. Trên tập kiểm định, accuracy của Naive Bayes (0.667) còn thấp hơn mô hình luôn trả lời ``phishing'' (0.785), nhưng macro-F1 cao hơn (0.61 so với 0.44). Với ngưỡng tốt nhất (mục~\ref{sec:eval}), macro-F1 của hồi quy logistic vẫn cao hơn nhiều (0.795 so với 0.692), nên khoảng cách giữa hai mô hình không chỉ do chọn ngưỡng 0.5. Trên tập kiểm tra, hồi quy logistic báo nhầm 656 URL hợp lệ và bỏ sót 112 URL phishing.
+\subsection{Confusion matrix}
+Hai mô hình mắc lỗi theo hai kiểu khác nhau (Bảng~\ref{tab:metrics}, Hình~\ref{fig:cm}). Logistic Regression bắt gần hết phishing (recall 0.956 trên tập validation) nhưng báo nhầm 654/1\,561 URL hợp lệ. Naive Bayes cho qua đúng nhiều URL hợp lệ hơn (specificity 0.660) nhưng bỏ sót 1\,891/5\,705 URL phishing. Với ngưỡng tốt nhất, Logistic Regression vẫn hơn rõ (0.795 so với 0.692), nên khoảng cách không đến từ ngưỡng 0.5.
 
 \begin{table}[H]
 \centering\small
-\caption{Các độ đo chi tiết trên đầu vào đầy đủ}
+\caption{Các độ đo chi tiết của hai mô hình (21 thuộc tính số và one-hot đuôi tên miền)}
 \label{tab:metrics}
 \begin{tabular}{lcccc}
 \toprule
-& \multicolumn{2}{c}{\textbf{Tập kiểm định}} & \multicolumn{2}{c}{\textbf{Tập kiểm tra}} \\
+& \multicolumn{2}{c}{\textbf{Tập validation}} & \multicolumn{2}{c}{\textbf{Tập test}} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 \textbf{Độ đo} & Logistic & NB & Logistic & NB \\
 \midrule
@@ -755,118 +543,106 @@ Macro-F1 & \textbf{0.796} & 0.610 & \textbf{0.910} & 0.789 \\
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.8\textwidth]{models_confusion.png}
-\caption{Ma trận nhầm lẫn của hai mô hình trên tập kiểm định, đầu vào đầy đủ (\textit{num+tld})}
-\label{fig:roc}
+\includegraphics[width=0.7\textwidth]{models_confusion.png}
+\caption{Confusion matrix của hai mô hình trên tập validation}
+\label{fig:cm}
 \end{figure}
 
-Các trọng số của hồi quy logistic cho thấy mô hình dựa vào đâu. Trọng số của thuộc tính số ứng với tăng một độ lệch chuẩn, còn trọng số của cột one-hot ứng với chuyển từ 0 sang 1, nên hai loại không so trực tiếp được với nhau. Trong các cột one-hot, trọng số âm lớn nhất là của \code{gov.vn} ($-10.25$) và \code{edu.vn} ($-6.03$); trọng số dương lớn nhất là của \code{vip}, \code{top} và \code{xyz} ($+2.83$, $+2.55$, $+2.36$). Vì các cột one-hot có tổng luôn bằng 1, chỉ hiệu giữa các trọng số này mới có ý nghĩa: một URL đuôi \code{gov.vn} so với đuôi \code{xyz} có odds phishing nhỏ hơn $e^{12.6}$ lần. Trong các thuộc tính số, trọng số lớn nhất là của \code{subdom_cnt} ($+4.51$) và \code{digit_ratio} ($+2.45$).
-
-Trọng số lớn của \code{subdom_cnt} dẫn tới một lỗi điển hình, liên quan trực tiếp tới phát hiện về \code{www.} ở mục~\ref{sec:res-label}: \code{https://shopee.vn} được chấm xác suất phishing 0.09, nhưng \code{https://www.shopee.vn}, cùng một trang, được chấm 0.80 và bị coi là phishing. Naive Bayes chấm cả hai URL này khoảng 0.03.
+Trọng số của Logistic Regression cho thấy mô hình dựa vào đâu: trong các cột one-hot, \code{gov.vn} ($-10.25$) và \code{edu.vn} ($-6.03$) đẩy mạnh về hợp lệ, \code{vip}, \code{top}, \code{xyz} ($+2.83$, $+2.55$, $+2.36$) đẩy về phishing; một URL đuôi \code{gov.vn} có odds phishing nhỏ hơn đuôi \code{xyz} $e^{12.6}$ lần. Trong thuộc tính số, lớn nhất là \code{subdom_cnt} ($+4.51$) và \code{digit_ratio} ($+2.45$). Trọng số lớn của \code{subdom_cnt} dẫn tới lỗi điển hình: \code{shopee.vn} được chấm 0.09 nhưng \code{www.shopee.vn}, cùng một trang, được chấm 0.80.
 
 \subsection{Ảnh hưởng của tiền tố \texttt{www.}}
 \label{sec:res-www}
-Mục~\ref{sec:res-label} đã cho thấy tiền tố \code{www.} gần như chỉ xuất hiện ở URL phishing. Để đo ảnh hưởng của nó, nhóm bỏ tiền tố \code{www.} khỏi mọi URL, tính lại 21 thuộc tính và huấn luyện lại cả hai mô hình với đúng cấu hình chính (thuộc tính số và one-hot đuôi tên miền, cùng siêu tham số). Kết quả ở Bảng~\ref{tab:nowww}.
+Nhóm bỏ \code{www.} khỏi mọi URL, tính lại thuộc tính và huấn luyện lại hai mô hình với cùng đầu vào và siêu tham số như trên (Bảng~\ref{tab:nowww}).
 
 \begin{table}[H]
 \centering\small
-\caption[Macro-F1 trước và sau khi bỏ tiền tố www.]{Macro-F1 của cấu hình chính trước và sau khi bỏ tiền tố \code{www.}}
+\caption[Macro-F1 trước và sau khi bỏ tiền tố www.]{Macro-F1 trước và sau khi bỏ tiền tố \code{www.}}
 \label{tab:nowww}
 \begin{tabular}{lcccc}
 \toprule
- & \multicolumn{2}{c}{\textbf{Tập kiểm định}} & \multicolumn{2}{c}{\textbf{Tập kiểm tra}} \\
+ & \multicolumn{2}{c}{\textbf{Tập validation}} & \multicolumn{2}{c}{\textbf{Tập test}} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 \textbf{Mô hình} & URL gốc & Bỏ \code{www.} & URL gốc & Bỏ \code{www.} \\
 \midrule
-Hồi quy logistic & 0.796 & 0.759 & 0.910 & 0.902 \\
-Naive Bayes Gaussian & 0.610 & 0.675 & 0.789 & 0.840 \\
+Logistic Regression & 0.796 & 0.759 & 0.910 & 0.902 \\
+Gaussian Naive Bayes & 0.610 & 0.675 & 0.789 & 0.840 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Với hồi quy logistic, macro-F1 giảm 0.037 trên tập kiểm định và 0.009 trên tập kiểm tra; với ngưỡng tốt nhất, macro-F1 trên tập kiểm định cũng giảm, từ 0.795 xuống 0.764. Tiền tố \code{www.} vì thế giải thích được một phần kết quả, nhưng mô hình vẫn học được nhiều thông tin khác. Mức độ hồi quy logistic dựa vào \code{www.} thấy rõ khi tách URL phishing của tập kiểm định thành hai nhóm: mô hình bắt được 100\% URL có \code{www.}, nhưng chỉ 91\% URL không có.
+Logistic Regression giảm 0.037 trên tập validation (với ngưỡng tốt nhất: từ 0.795 xuống 0.764): mô hình bắt được 100\% URL phishing có \code{www.} nhưng chỉ 91\% URL không có. Như vậy \code{www.} đóng góp một phần, nhưng phần lớn kết quả đến từ các thuộc tính khác.
 
-Naive Bayes thì ngược lại, macro-F1 tốt lên trên cả hai tập. Tuy vậy, với ngưỡng tốt nhất, macro-F1 trước khi bỏ \code{www.} (0.692) lại cao hơn sau khi bỏ (0.674). Mô hình không tốt hơn; cái thay đổi chỉ là vị trí của ngưỡng 0.5: recall tăng từ 0.669 lên 0.895, còn specificity giảm từ 0.660 xuống 0.433.
-
-Ngưỡng dịch chuyển là do hai thuộc tính \code{subdom_cnt} và \code{dot_cnt}. Khi còn \code{www.}, URL phishing chia thành hai nhóm gần bằng nhau, có và không có \code{www.}, nên sau chuẩn hóa \code{subdom_cnt} ở lớp phishing có phân phối rộng (phương sai 1.01) với trung bình gần trùng lớp hợp lệ ($0.05$ so với $-0.12$). Naive Bayes mô tả mỗi lớp bằng một phân phối chuẩn duy nhất nên không thấy được hai nhóm này, và thuộc tính gần như không có ích với nó; đó cũng là lý do nó chấm \code{shopee.vn} và \code{www.shopee.vn} gần như bằng nhau. Khi bỏ \code{www.}, phần lớn URL phishing dồn về cùng một giá trị (không có tên miền con, một dấu chấm): phương sai ở lớp phishing giảm còn 0.45 với \code{subdom_cnt} và 0.29 với \code{dot_cnt}, trong khi ở lớp hợp lệ vẫn rộng (2.10 và 2.03). Phân phối chuẩn hẹp của lớp phishing cho mật độ rất cao tại giá trị phổ biến này, nên hầu hết URL là tên miền trần, kể cả URL hợp lệ, bị đẩy về phía phishing. Ở ngưỡng 0.5, đánh đổi này làm macro-F1 tăng trên cả hai tập, nhưng không có nghĩa là mô hình tốt hơn.
+Naive Bayes tăng ở ngưỡng 0.5, nhưng với ngưỡng tốt nhất lại giảm nhẹ (0.692 xuống 0.674): cái thay đổi là vị trí ngưỡng (recall tăng từ 0.669 lên 0.895, specificity giảm từ 0.660 xuống 0.433). Khi bỏ \code{www.}, phần lớn URL phishing dồn về cùng một giá trị của \code{subdom_cnt} và \code{dot_cnt}, phương sai ở lớp phishing thu hẹp (0.45 và 0.29, so với 2.10 và 2.03 ở lớp hợp lệ), nên mọi tên miền trần, kể cả hợp lệ, bị đẩy về phía phishing.
 
 \subsection{Ba tỷ lệ chia và kiểm tra overfit}
 \label{sec:res-ratios}
-Bảng~\ref{tab:ratios} là kết quả khi chia lại dữ liệu theo ba tỷ lệ (cách làm ở mục~\ref{sec:eval}). Các ô có dấu $\pm$ là trung bình và độ lệch chuẩn qua 5 lần chia; tập kiểm định ở đây là tập chia lại ngẫu nhiên. Cột kiểm tra là trung bình điểm trên tập kiểm tra của tác giả của 5 mô hình; với đầu vào đầy đủ, độ lệch chuẩn của cột này rất nhỏ (không quá 0.008) nên không ghi. Kết quả cho các loại đầu vào khác ở Phụ lục~\ref{app:ratios}.
 
 \begin{table}[H]
 \centering\small
-\caption{Macro-F1 với ba tỷ lệ chia huấn luyện:kiểm định (5 lần chia ngẫu nhiên, đầu vào đầy đủ). Số URL huấn luyện / kiểm định là trung bình qua 5 lần chia}
+\caption{Macro-F1 với ba tỷ lệ chia (trung bình $\pm$ độ lệch chuẩn qua 5 lần chia)}
 \label{tab:ratios}
 \footnotesize
 \begin{tabular}{lcccccc}
 \toprule
- & \multicolumn{3}{c}{\textbf{Hồi quy logistic}} & \multicolumn{3}{c}{\textbf{Naive Bayes}} \\
+ & \multicolumn{3}{c}{\textbf{Logistic Regression}} & \multicolumn{3}{c}{\textbf{Naive Bayes}} \\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
-\textbf{Tỷ lệ} & Huấn luyện & Kiểm định & Kiểm tra & Huấn luyện & Kiểm định & Kiểm tra \\
+\textbf{Tỷ lệ} & Train & Validation & Test & Train & Validation & Test \\
 \midrule
-\makecell[l]{4:1\\(35\,077 / 9\,098)} & $0.856\pm0.003$ & $0.870\pm0.011$ & 0.909 & $0.724\pm0.005$ & $0.740\pm0.027$ & 0.798 \\
-\makecell[l]{7:3\\(30\,665 / 13\,510)} & $0.856\pm0.005$ & $0.866\pm0.010$ & 0.910 & $0.723\pm0.007$ & $0.737\pm0.027$ & 0.798 \\
-\makecell[l]{6:4\\(26\,173 / 18\,002)} & $0.853\pm0.007$ & $0.867\pm0.008$ & 0.910 & $0.725\pm0.011$ & $0.741\pm0.025$ & 0.796 \\
+4:1 & $0.856\pm0.003$ & $0.870\pm0.011$ & 0.909 & $0.724\pm0.005$ & $0.740\pm0.027$ & 0.798 \\
+7:3 & $0.856\pm0.005$ & $0.866\pm0.010$ & 0.910 & $0.723\pm0.007$ & $0.737\pm0.027$ & 0.798 \\
+6:4 & $0.853\pm0.007$ & $0.867\pm0.008$ & 0.910 & $0.725\pm0.011$ & $0.741\pm0.025$ & 0.796 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Số URL trong bảng không đúng chính xác 80/20, 70/30, 60/40 vì phép chia giữ các URL cùng tên miền ở chung một phía, nên chỉ chia gần đúng theo tỷ lệ. Kết quả gần như không đổi giữa ba tỷ lệ: giảm dữ liệu huấn luyện từ khoảng 80\% xuống 60\% không làm điểm giảm. Lý do là hơn 26\,000 URL đã đủ cho các mô hình có ít tham số như thế này: hồi quy logistic có 43 tham số (42 trọng số và một hệ số chặn), Naive Bayes có 138 (trung bình và phương sai của 34 thuộc tính cho mỗi lớp, cộng tỷ lệ hai lớp). Độ lệch chuẩn giữa các lần chia nhỏ, và thứ hạng của hai mô hình không đổi ở mọi tỷ lệ.
+Kết quả gần như không đổi giữa ba tỷ lệ (Bảng~\ref{tab:ratios}): hơn 26\,000 URL đã đủ cho các mô hình ít tham số (Logistic Regression có 43 tham số, Naive Bayes 138). Độ lệch chuẩn nhỏ và thứ hạng hai mô hình không đổi.
 
-Bảng~\ref{tab:reg} và Bảng~\ref{tab:ratios} cho phép làm hai phép thử overfit đã nêu ở mục~\ref{sec:eval}. Phép thử thứ nhất dùng cách chia của tác giả: điểm của hồi quy logistic trên tập huấn luyện cao hơn tập kiểm định 0.072. Nếu đây là overfit thì tăng regularization phải thu hẹp khoảng cách, nhưng khi $C$ giảm từ 100 xuống 0.01, khoảng cách gần như giữ nguyên (0.072 thành 0.077).
+Hai phép thử overfit đều cho cùng kết luận. Thứ nhất, với cách chia của tác giả, khoảng cách train--validation của Logistic Regression gần như không đổi khi $C$ giảm từ 100 xuống 0.01 (0.072 thành 0.077, Bảng~\ref{tab:reg}). Thứ hai, khi chia ngẫu nhiên, khoảng cách biến mất: ở cả 24 cấu hình (hai mô hình, bốn đầu vào, ba tỷ lệ), hiệu điểm train trừ validation nằm trong khoảng $-0.024$ đến $+0.005$, kể cả với các cấu hình có khoảng cách lớn ở cách chia gốc (Naive Bayes 0.112, PCA tới 0.134). Vậy khoảng cách ở cách chia gốc là do tập validation khác tập train về thời gian và thành phần, không phải do mô hình học thuộc. Regularization ở đây đóng vai trò giữ trọng số hữu hạn và ổn định.
 
-Phép thử thứ hai dùng cách chia ngẫu nhiên. Khi tập kiểm định được chia từ cùng khối dữ liệu với tập huấn luyện, khoảng cách biến mất: ở cả 24 cấu hình (hai mô hình, bốn loại đầu vào, ba tỷ lệ), hiệu giữa điểm huấn luyện và điểm kiểm định chỉ nằm trong khoảng $-0.024$ đến $+0.005$, và nằm trong độ dao động giữa các lần chia. Điều này đúng cả với các cấu hình có khoảng cách lớn hơn ở cách chia của tác giả (Naive Bayes 0.112, PCA từ 0.115 đến 0.134; xem Phụ lục~\ref{app:ratios}). Ở 23 trên 24 cấu hình, điểm kiểm định còn nhỉnh hơn điểm huấn luyện một chút; nhóm chưa tìm được nguyên nhân rõ ràng, nhưng chênh lệch không quá 0.024. Khi chia ngẫu nhiên, tập huấn luyện được nhận cả dữ liệu thuộc giai đoạn của tập kiểm định cũ, nên hai tập giống nhau hơn; đó chính là điều phép thử này muốn tạo ra.
-
-Hai phép thử cùng cho thấy khoảng cách ở cách chia của tác giả là do tập kiểm định khác tập huấn luyện, không phải do mô hình học thuộc. Điều này cũng dễ hiểu, vì hồi quy logistic chỉ có 43 tham số cho khoảng 37\,000 URL huấn luyện. Như đã thấy ở phần trước, sự khác nhau nằm chủ yếu ở lớp hợp lệ của tập kiểm định. Vai trò của regularization ở đây vì vậy là giữ các trọng số hữu hạn và ổn định, như trọng số của \code{gov.vn} ở Bảng~\ref{tab:reg}; không có overfit nào cần sửa.
-
-Khi chia ngẫu nhiên, điểm kiểm định khoảng 0.87, cao hơn nhiều so với 0.80 khi chia theo thời gian. Tình huống thực tế, khi mô hình gặp những URL xuất hiện sau, giống cách chia theo thời gian hơn, nên nhóm chọn siêu tham số trên tập kiểm định của tác giả.
+Khi chia ngẫu nhiên, điểm validation khoảng 0.87, cao hơn 0.80 khi chia theo thời gian. Tình huống thực tế giống cách chia theo thời gian hơn, nên nhóm chọn siêu tham số trên tập validation của tác giả.
 
 \section{Kiểm chứng lựa chọn tiền xử lý}
 \label{sec:res-ablation}
-Lý thuyết ở mục~\ref{sec:theory-scale} giải thích vì sao nên lấy log và chuẩn hóa, nhưng không đảm bảo mô hình sẽ tốt hơn. Để kiểm tra, nhóm chỉ thay cách biến đổi 21 thuộc tính số, giữ nguyên phần one-hot và cách chia dữ liệu, rồi chạy lại PCA và hai mô hình trên đầu vào đầy đủ. Ngoài các phương án bỏ bớt từng bước, nhóm thử biến đổi Yeo--Johnson~\cite{yeojohnson}, một phép biến đổi lũy thừa tự chọn số mũ để dữ liệu gần phân phối chuẩn nhất; nó mở rộng họ Box--Cox~\cite{boxcox}, mà phép lấy log là trường hợp riêng, cho dữ liệu có số 0 và số âm. Với mỗi cách, siêu tham số của từng mô hình được chọn lại trên tập kiểm định cho công bằng: $C$ của hồi quy logistic, \code{var_smoothing} và việc có bỏ 8 thuộc tính gần như luôn bằng 0 của Naive Bayes.
+Nhóm thay cách biến đổi 21 thuộc tính số, giữ nguyên phần còn lại, và chọn lại siêu tham số cho từng cách (Bảng~\ref{tab:ablation}). Ngoài các phương án bỏ bớt bước, nhóm thử Yeo--Johnson~\cite{yeojohnson}, phép biến đổi lũy thừa mở rộng Box--Cox~\cite{boxcox} cho dữ liệu có số 0.
 
 \begin{table}[H]
 \centering\small
-\caption{Thay cách biến đổi 21 thuộc tính số. Số vòng lặp là số vòng hồi quy logistic cần để hội tụ khi $C=1$}
+\caption{So sánh các cách biến đổi thuộc tính số (số vòng lặp: Logistic Regression với $C=1$)}
 \label{tab:ablation}
 \footnotesize
 \begin{tabular}{lccccccc}
 \toprule
- & \multicolumn{2}{c}{\textbf{PCA}} & & \multicolumn{2}{c}{\textbf{Logistic (macro-F1)}} & \multicolumn{2}{c}{\textbf{NB (macro-F1)}} \\
+ & \multicolumn{2}{c}{\textbf{PCA}} & & \multicolumn{2}{c}{\textbf{Logistic}} & \multicolumn{2}{c}{\textbf{NB}} \\
 \cmidrule(lr){2-3}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
-\textbf{Cách biến đổi} & \thead{PC1\\chiếm} & \thead{Số PC\\giữ 90\%} & \thead{Số vòng\\lặp} & Kiểm định & Kiểm tra & Kiểm định & Kiểm tra \\
+\textbf{Cách biến đổi} & \thead{PC1\\chiếm} & \thead{Số PC\\giữ 90\%} & \thead{Số vòng\\lặp} & Validation & Test & Validation & Test \\
 \midrule
 Không biến đổi & 81.6\% & 2 & 507 & 0.793 & 0.909 & 0.653 & 0.829 \\
 Chỉ chuẩn hóa & 28.6\% & 8 & 63 & 0.792 & 0.907 & 0.626 & 0.808 \\
 Chỉ lấy $\log(1+x)$ & 46.7\% & 4 & 147 & 0.794 & 0.910 & \textbf{0.670} & \textbf{0.850} \\
-\makecell[l]{$\log(1+x)$ rồi chuẩn hóa\\(nhóm dùng)} & 27.4\% & 7 & 85 & 0.796 & 0.910 & 0.610 & 0.789 \\
+$\log(1+x)$ rồi chuẩn hóa & 27.4\% & 7 & 85 & 0.796 & 0.910 & 0.610 & 0.789 \\
 Yeo--Johnson & 26.1\% & 8 & 70 & 0.798 & 0.909 & 0.614 & 0.787 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Với hồi quy logistic, cách biến đổi gần như không ảnh hưởng điểm số: macro-F1 trên tập kiểm định chỉ dao động từ 0.792 đến 0.798. Lợi ích của chuẩn hóa với mô hình này nằm ở chỗ khác: thuật toán tối ưu chỉ cần 63 vòng lặp thay vì 507, phạt L2 công bằng giữa các thuộc tính, và trọng số đọc được như ở mục~\ref{sec:res-clf}.
-
-Với PCA, chuẩn hóa là bắt buộc. Không chuẩn hóa thì PC1 chiếm tới 81.6\% phương sai, nhưng chỉ vì độ dài URL và số chữ cái có giá trị hàng chục trong khi các tỷ lệ chỉ nằm trong khoảng 0 đến 1. Con số ``2 thành phần giữ 90\% phương sai'' trong trường hợp đó không phản ánh cấu trúc dữ liệu.
-
-
-Riêng với Naive Bayes, chỉ lấy log mà không chuẩn hóa cho kết quả tốt hơn (0.670 so với 0.610 trên tập kiểm định), phù hợp với nhận xét ở mục~\ref{sec:theory-clf} rằng chuẩn hóa chỉ tác động tới Naive Bayes qua \code{var_smoothing}. Ở phương án này Naive Bayes chọn không bỏ 8 thuộc tính gần như luôn bằng 0, nên chênh lệch không chỉ đến từ việc bỏ bước chuẩn hóa. Nhóm vẫn dùng chung một cách tiền xử lý cho mọi mô hình và phương pháp, để chênh lệch giữa các mô hình không bị lẫn với chênh lệch do tiền xử lý. Cách đang dùng cũng là tốt nhất hoặc gần tốt nhất cho hồi quy logistic và PCA.
+Với Logistic Regression, macro-F1 chỉ dao động 0.792--0.798; lợi ích của chuẩn hóa là hội tụ nhanh (63--85 vòng thay vì 507), L2 regularization công bằng và trọng số dễ đọc. Với PCA, chuẩn hóa là bắt buộc: không chuẩn hóa thì PC1 chiếm 81.6\% chỉ vì độ dài URL có giá trị hàng chục. Với Naive Bayes, chỉ lấy log cho kết quả tốt nhất (0.670), phù hợp với việc chuẩn hóa chỉ tác động tới nó qua \code{var_smoothing}. Nhóm dùng chung một cách tiền xử lý cho mọi mô hình để so sánh công bằng; cách này tốt nhất hoặc gần tốt nhất cho Logistic Regression và PCA.
 
 % ================================================================= CHƯƠNG 4
 \chapter{Kết luận}
 \label{chap:conclusion}
 
-\section{Kết luận \& Hướng phát triển}
-Hồi quy logistic dùng 21 thuộc tính số cùng one-hot đuôi tên miền là cấu hình tốt nhất, với macro-F1 0.910 trên tập kiểm tra. Naive Bayes kém hơn, phù hợp với việc hai giả định của nó (thuộc tính độc lập, phân phối chuẩn) không đúng với dữ liệu này, dù so sánh này hơi bất lợi cho Naive Bayes vì trên tập kiểm định, cách tiền xử lý chung cho nó điểm thấp nhất trong các cách đã thử (Bảng~\ref{tab:ablation}); bỏ các thuộc tính gần như luôn bằng 0 và giảm chiều bằng LDA giúp nó cải thiện đáng kể. Để giảm chiều phục vụ phân loại, LDA phù hợp hơn PCA vì nó dùng nhãn, còn PCA có ích hơn để hiểu cấu trúc dữ liệu. Phân cụm không dùng nhãn cho ra các cụm gắn với nguồn thu thập nhiều hơn là với nhãn. Nhóm không thấy dấu hiệu overfit: khi chia ngẫu nhiên thì không còn khoảng cách giữa điểm huấn luyện và điểm kiểm định, và tỷ lệ chia gần như không ảnh hưởng tới kết quả.
+\section{Kết luận}
+Logistic Regression với 21 thuộc tính số và one-hot đuôi tên miền là cấu hình tốt nhất, macro-F1 0.910 trên tập test. Naive Bayes kém hơn do giả định độc lập và phân phối chuẩn không đúng với dữ liệu; bỏ các thuộc tính gần như luôn bằng 0 và giảm chiều bằng LDA giúp nó cải thiện rõ (0.789 lên 0.907). LDA phù hợp để giảm chiều phục vụ phân loại, còn PCA phù hợp để hiểu cấu trúc dữ liệu. Phân cụm không dùng nhãn cho ra các cụm gắn với nguồn thu thập nhiều hơn là với nhãn. Không có overfit: khoảng cách train--validation biến mất khi chia ngẫu nhiên, và tỷ lệ chia gần như không ảnh hưởng tới kết quả.
 
-Kết quả có một số hạn chế. Tiền tố \code{www.} phản ánh cách thu thập nhiều hơn là bản chất lừa đảo, nhưng lại đóng góp đáng kể vào kết quả: bỏ nó đi thì macro-F1 của hồi quy logistic giảm 0.037 trên tập kiểm định và 0.009 trên tập kiểm tra, và mô hình chấm \code{www.shopee.vn} là phishing dù \code{shopee.vn} được coi là hợp lệ. Gần như mọi URL trong dữ liệu chỉ là tên miền, nên mô hình chưa được thử với những đường link dài có đường dẫn và tham số. Điểm 0.910 trên tập kiểm tra một phần nhờ tập này có nhiều URL \code{gov.vn}; bỏ chúng đi thì còn 0.848. Trong mẫu 99 URL phishing mà tác giả kiểm tra thủ công, 12 URL thực ra là hợp lệ (khoảng tin cậy 95\%: 7--20\%), chủ yếu ở mức bronze. Ngoài ra mô hình mới được đánh giá trên một bộ dữ liệu duy nhất.
+\section{Hạn chế và hướng phát triển}
+Tiền tố \code{www.} phản ánh cách thu thập nhưng đóng góp vào kết quả (bỏ nó làm Logistic Regression giảm 0.037 trên tập validation), khiến mô hình chấm \code{www.shopee.vn} là phishing. Gần như mọi URL chỉ là tên miền, nên mô hình chưa được thử với link dài có đường dẫn và tham số. Điểm 0.910 một phần nhờ tập test có nhiều URL \code{gov.vn} (bỏ đi còn 0.848). Khoảng 12\% nhãn phishing trong mẫu kiểm tra thủ công là sai, chủ yếu ở mức bronze.
 
-Hướng phát triển gồm: thử cách tiền xử lý riêng cho Naive Bayes (chỉ lấy log, không chuẩn hóa, vốn cho kết quả tốt hơn ở Bảng~\ref{tab:ablation}); chuẩn hóa \code{www.} ngay từ bước trích thuộc tính; dùng Naive Bayes Bernoulli cho các cột one-hot; và huấn luyện chỉ trên các nhãn có độ tin cậy cao (gold và silver) để giảm ảnh hưởng của nhãn sai.
+Hướng phát triển: tiền xử lý riêng cho Naive Bayes (chỉ lấy log); chuẩn hóa \code{www.} ngay từ bước trích thuộc tính; dùng Naive Bayes Bernoulli cho các cột one-hot; huấn luyện chỉ trên nhãn gold và silver; và đánh giá thêm trên các bộ dữ liệu khác.
 
 % ================================================================= Tài liệu tham khảo
-\clearpage
 \addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\begin{small}
+\setstretch{1.1}
 \begin{thebibliography}{99}
 \bibitem{phishvn} T. Nguyen Vu, ``PhishVN: A Time-Stamped Vietnamese URL Phishing Dataset with Impersonation-Scenario Labels and Confidence Tiers,'' Mendeley Data, phiên bản 3.1.0, 2026. \doi{10.17632/b97hxbxtpd.4}
 
@@ -886,8 +662,6 @@ Hướng phát triển gồm: thử cách tiền xử lý riêng cho Naive Bayes
 
 \bibitem{em} A. P. Dempster, N. M. Laird, D. B. Rubin, ``Maximum Likelihood from Incomplete Data via the EM Algorithm,'' \emph{Journal of the Royal Statistical Society, Series B}, 39(1):1--38, 1977.
 
-\bibitem{silhouette} P. J. Rousseeuw, ``Silhouettes: A Graphical Aid to the Interpretation and Validation of Cluster Analysis,'' \emph{Journal of Computational and Applied Mathematics}, 20:53--65, 1987. \doi{10.1016/0377-0427(87)90125-7}
-
 \bibitem{ari} L. Hubert, P. Arabie, ``Comparing Partitions,'' \emph{Journal of Classification}, 2(1):193--218, 1985. \doi{10.1007/BF01908075}
 
 \bibitem{ngjordan} A. Y. Ng, M. I. Jordan, ``On Discriminative vs. Generative Classifiers: A Comparison of Logistic Regression and Naive Bayes,'' \emph{Advances in Neural Information Processing Systems 14}, 2002.
@@ -896,44 +670,6 @@ Hướng phát triển gồm: thử cách tiền xử lý riêng cho Naive Bayes
 
 \bibitem{sklearn} F. Pedregosa và cộng sự, ``Scikit-learn: Machine Learning in Python,'' \emph{Journal of Machine Learning Research}, 12:2825--2830, 2011.
 \end{thebibliography}
-
-% ================================================================= Phụ lục
-\appendix
-\chapter{Phụ lục}
-
-\section{Hướng dẫn lấy dữ liệu và chạy chương trình}
-\label{app:run}
-\begin{enumerate}
-    \item Cài Python 3.11 trở lên. Trong thư mục mã nguồn, tạo môi trường ảo bằng \code{python -m venv .venv}, kích hoạt nó, rồi cài thư viện bằng \code{pip install -e ".[dev]"}.
-    \item Tải PhishVN (bản công khai) từ Mendeley Data theo DOI \code{10.17632/b97hxbxtpd.4}, giải nén sao cho có hai file \code{data/phishvn/data/vn_compphish.csv} và \code{data/phishvn/data/dataset_url.csv}. Dữ liệu không được nộp kèm mã nguồn.
-    \item Chạy phần phân tích dữ liệu, giảm chiều và phân cụm: \code{python -m phishing_ml.cli analysis} (khoảng 2 phút).
-    \item Chạy hai mô hình, ba tỷ lệ chia và thí nghiệm về tiền xử lý: \code{python -m phishing_ml.cli models} (khoảng 1 phút).
-    \item Các bảng số liệu, hình và báo cáo tóm tắt được ghi vào thư mục \code{outputs/}. Chạy kiểm thử bằng \code{pytest -q}.
-\end{enumerate}
-
-\section{Ba tỷ lệ chia với mọi loại đầu vào}
-\label{app:ratios}
-Bảng~\ref{tab:ratios-all} mở rộng Bảng~\ref{tab:ratios} cho cả bốn loại đầu vào. Mỗi ô là macro-F1 trung bình trên tập kiểm định chia lại qua 5 lần chia, kèm độ lệch chuẩn; số trong ngoặc là điểm trên tập huấn luyện. Với PCA, điểm trên tập kiểm tra của tác giả cũng dao động mạnh giữa các lần chia (độ lệch chuẩn tới 0.057 với hồi quy logistic và 0.092 với Naive Bayes ở tỷ lệ 6:4), tức PCA 14 chiều không ổn định.
-
-\begin{table}[H]
-\centering\footnotesize
-\caption{Macro-F1 trên tập kiểm định chia lại (trong ngoặc: trên tập huấn luyện), 5 lần chia ngẫu nhiên}
-\label{tab:ratios-all}
-\begin{tabular}{llccc}
-\toprule
-\textbf{Mô hình} & \textbf{Đầu vào} & \textbf{4:1} & \textbf{7:3} & \textbf{6:4} \\
-\midrule
-Logistic & 21 thuộc tính số & $0.843\pm0.016$ (0.837) & $0.841\pm0.010$ (0.836) & $0.840\pm0.013$ (0.834) \\
-Logistic & Thêm one-hot & $0.870\pm0.011$ (0.856) & $0.866\pm0.010$ (0.856) & $0.867\pm0.008$ (0.853) \\
-Logistic & PCA (14 chiều) & $0.769\pm0.029$ (0.754) & $0.765\pm0.032$ (0.760) & $0.746\pm0.034$ (0.750) \\
-Logistic & LDA (1 chiều) & $0.859\pm0.013$ (0.846) & $0.857\pm0.011$ (0.845) & $0.858\pm0.008$ (0.842) \\
-\midrule
-NB & 21 thuộc tính số & $0.650\pm0.032$ (0.633) & $0.645\pm0.028$ (0.632) & $0.660\pm0.031$ (0.643) \\
-NB & Thêm one-hot & $0.740\pm0.027$ (0.724) & $0.737\pm0.027$ (0.723) & $0.741\pm0.025$ (0.725) \\
-NB & PCA (14 chiều) & $0.768\pm0.031$ (0.743) & $0.764\pm0.023$ (0.741) & $0.744\pm0.034$ (0.729) \\
-NB & LDA (1 chiều) & $0.853\pm0.014$ (0.840) & $0.853\pm0.010$ (0.840) & $0.853\pm0.008$ (0.837) \\
-\bottomrule
-\end{tabular}
-\end{table}
+\end{small}
 
 \end{document}
