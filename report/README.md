@@ -1,20 +1,19 @@
-# Báo cáo giữa kỳ (LaTeX)
+# Báo cáo giữa kỳ môn Học máy (MAT3533)
 
-- `main-vi.tex`: báo cáo, dựa trên template của môn (trang bìa, trang thông tin dự án, mục lục, 4 chương, tài liệu tham khảo; tổng 20 trang).
-- `HUS.png`: logo trường. `figures/`: các hình dùng trong báo cáo, chép từ `outputs/figures/` (chạy lại `python -m phishing_ml.cli analysis` và `models` rồi chép lại nếu số liệu đổi).
+- `main.tex`: mã nguồn LaTeX.
+- `ref.bib`: tài liệu tham khảo BibTeX.
+- `figures/` và `HUS.png`: hình ảnh gốc.
+- `BuiNgocKim_15_report.pdf`: PDF đã biên dịch, 20 trang A4 (tính cả bìa và tài liệu tham khảo).
 
 ## Biên dịch
+Trên Overleaf, tải ZIP lên, đặt Main document là `main.tex`, chọn **XeLaTeX** (do dùng `fontspec` với phông Times New Roman).
+Trên máy có TeX Live hoặc MiKTeX:
 
-**Overleaf:** tải cả thư mục `report/` lên (gồm `figures/` và `HUS.png`), mở `main-vi.tex`, biên dịch bằng pdfLaTeX (mặc định).
-
-**Trên máy (MiKTeX hoặc TeX Live):**
-```bash
-cd report
-pdflatex main-vi.tex && pdflatex main-vi.tex     # chạy 2 lần để có mục lục, số hình/bảng
-
+```sh
+xelatex main.tex
+bibtex main
+xelatex main.tex
+xelatex main.tex
 ```
 
-## Định dạng theo yêu cầu của đề
-- A4, lề 2 cm, chữ 13 pt, giãn dòng 1.3, căn đều hai bên.
-- Font Times New Roman (gói `mathptmx` cùng gói `vietnam`, biên dịch bằng pdfLaTeX).
-- Đề yêu cầu khoảng 15–20 trang; kiểm tra lại số trang sau khi biên dịch.
+Định dạng nội dung chính: A4, lề 2 cm, cỡ chữ 13 pt (Times New Roman), giãn dòng 1.3.
